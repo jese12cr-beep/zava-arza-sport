@@ -24,9 +24,9 @@ function canTransitionDisplay() {
 
 /**
  * Pantalla de apertura inicial:
- * 1) Inicia completamente en blanco (#ffffff) durante ~480 ms.
- * 2) Hace aparecer de repente el logotipo oficial ARZA SPORT al centro con resorte atlético.
- * 3) Se disuelve suavemente para revelar la tienda completa ya precargada.
+ * 1) Inicia completamente en negro (#000000) durante ~650 ms.
+ * 2) Hace aparecer de repente el logotipo oficial ARZA SPORT (claro sobre negro) al centro.
+ * 3) Mantiene presentado el logotipo al menos 4 segundos (~4.25 s) antes de revelar la tienda.
  */
 export default function IntroLogoReveal({ onComplete }) {
   const [stage, setStage] = useState('blank'); // 'blank' | 'logo' | 'closing'
@@ -44,6 +44,9 @@ export default function IntroLogoReveal({ onComplete }) {
     setStage('closing');
 
     const el = overlayRef.current;
+    if (typeof document !== 'undefined') {
+      document.documentElement.removeAttribute('data-arza-intro');
+    }
     if (!el) {
       onCompleteRef.current?.();
       return;
@@ -59,7 +62,7 @@ export default function IntroLogoReveal({ onComplete }) {
     if (animations.length > 0) {
       await Promise.race([
         Promise.allSettled(animations.map((a) => a.finished)),
-        new Promise((resolve) => setTimeout(resolve, 650)),
+        new Promise((resolve) => setTimeout(resolve, 750)),
       ]);
     }
 
@@ -73,8 +76,8 @@ export default function IntroLogoReveal({ onComplete }) {
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 
-    const blankDelayMs = prefersReduced ? 340 : 550;
-    const holdLogoMs = prefersReduced ? 950 : 1450;
+    const blankDelayMs = prefersReduced ? 350 : 650;
+    const holdLogoMs = prefersReduced ? 4050 : 4250;
 
     const showLogoTimer = setTimeout(() => {
       if (!isClosingRef.current) {
@@ -116,7 +119,7 @@ export default function IntroLogoReveal({ onComplete }) {
         aria-hidden={stage === 'blank' ? 'true' : undefined}
         className="arza-intro-logo px-6 text-center"
       >
-        <ArzaLogo theme="light" className="h-28 sm:h-36 md:h-40 w-auto" />
+        <ArzaLogo theme="dark" className="h-28 sm:h-36 md:h-44 w-auto" />
       </div>
 
       {stage === 'logo' && (
@@ -127,7 +130,7 @@ export default function IntroLogoReveal({ onComplete }) {
             e.stopPropagation();
             finishIntro();
           }}
-          className="fixed bottom-6 right-6 px-3 py-1.5 rounded-full text-[11px] font-semibold text-slate-400 hover:text-[#111111] hover:bg-slate-100 transition-colors cursor-pointer"
+          className="fixed bottom-6 right-6 px-3 py-1.5 rounded-full text-[11px] font-semibold text-neutral-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
         >
           Saltar intro →
         </button>

@@ -903,7 +903,13 @@ html {
   display: none;
 }
 
-/* 12. ARZA SPORT Intro Reveal: Blank White -> Sudden Pop-In -> Storefront Reveal */
+/* 12. ARZA SPORT Intro Reveal: Pure Black -> Sudden Logo Pop (>= 4s) -> Storefront Reveal */
+html[data-arza-intro="pending"],
+html[data-arza-intro="pending"] body {
+  background-color: #000000;
+  overflow: hidden;
+}
+
 .arza-intro-overlay {
   position: fixed;
   inset: 0;
@@ -912,15 +918,15 @@ html {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background-color: #ffffff;
+  background-color: #000000;
   opacity: 1;
   scale: 1;
   will-change: opacity, transform;
   transition:
-    display 0.36s ease-out,
-    overlay 0.36s ease-out,
-    opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1),
-    scale 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+    display 0.42s ease-out,
+    overlay 0.42s ease-out,
+    opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    scale 0.42s cubic-bezier(0.22, 1, 0.36, 1);
   transition-behavior: allow-discrete;
 }
 

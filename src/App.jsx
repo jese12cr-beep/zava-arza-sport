@@ -67,6 +67,7 @@ export default function App() {
     const handleHash = () => {
       const hash = window.location.hash || '';
       if (hash.startsWith('#studio')) {
+        document.documentElement.removeAttribute('data-arza-intro');
         setShowIntroReveal(false);
         setAppMode('studio');
         window.scrollTo({ top: 0, behavior: 'instant' });
