@@ -903,3 +903,103 @@ html {
   display: none;
 }
 
+/* 12. ARZA SPORT Intro Reveal: Blank White -> Sudden Pop-In -> Storefront Reveal */
+.arza-intro-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background-color: #ffffff;
+  opacity: 1;
+  scale: 1;
+  will-change: opacity, transform;
+  transition:
+    display 0.36s ease-out,
+    overlay 0.36s ease-out,
+    opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    scale 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-behavior: allow-discrete;
+}
+
+.arza-intro-overlay:where([data-closing], [data-state="hidden"]) {
+  opacity: 0;
+  scale: 1.025;
+}
+
+.arza-intro-overlay[data-state="hidden"] {
+  display: none;
+}
+
+.arza-intro-logo {
+  --arza-spring-pop: linear(
+    0, 0.36 10%, 0.94 28%, 1.08 46%, 1.025 65%, 0.992 82%, 1
+  );
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  will-change: opacity, transform;
+  transition:
+    display 0.38s ease-out,
+    opacity 0.085s ease-out,
+    scale 0.38s cubic-bezier(0.22, 1.4, 0.36, 1);
+  transition-timing-function: ease-out, ease-out, var(--arza-spring-pop);
+  transition-behavior: allow-discrete;
+}
+
+.arza-intro-logo[data-visible="false"] {
+  display: none;
+  opacity: 0;
+  scale: 0.72;
+}
+
+.arza-intro-logo[data-visible="true"] {
+  display: flex;
+  opacity: 1;
+  scale: 1;
+}
+
+@starting-style {
+  .arza-intro-logo[data-visible="true"] {
+    opacity: 0;
+    scale: 0.72;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arza-intro-overlay {
+    scale: none;
+    transition:
+      display 0.14s ease-out,
+      overlay 0.14s ease-out,
+      opacity 0.14s ease-out;
+    transition-behavior: allow-discrete;
+  }
+
+  .arza-intro-overlay:where([data-closing], [data-state="hidden"]) {
+    scale: none;
+  }
+
+  .arza-intro-logo {
+    scale: none;
+    transition:
+      display 0.14s ease-out,
+      opacity 0.14s ease-out;
+    transition-behavior: allow-discrete;
+  }
+
+  .arza-intro-logo[data-visible="false"],
+  .arza-intro-logo[data-visible="true"] {
+    scale: none;
+  }
+
+  @starting-style {
+    .arza-intro-logo[data-visible="true"] {
+      opacity: 0;
+      scale: none;
+    }
+  }
+}
+

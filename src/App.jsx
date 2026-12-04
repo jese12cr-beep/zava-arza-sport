@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import HybridStudioWorkspace from './components/studio/HybridStudioWorkspace';
 import Navbar, { UtilityBar } from './components/Navbar';
+import IntroLogoReveal from './components/IntroLogoReveal';
 import Hero from './components/Hero';
 import CampaignSections from './components/CampaignSections';
 import ProductCatalog from './components/ProductCatalog';
@@ -57,11 +58,16 @@ export default function App() {
     }
     return 'storefront';
   });
+  const [showIntroReveal, setShowIntroReveal] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return !window.location.hash.startsWith('#studio');
+  });
 
   useEffect(() => {
     const handleHash = () => {
       const hash = window.location.hash || '';
       if (hash.startsWith('#studio')) {
+        setShowIntroReveal(false);
         setAppMode('studio');
         window.scrollTo({ top: 0, behavior: 'instant' });
       } else if (hash === '#storefront' || hash === '') {
@@ -546,6 +552,9 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-white text-neutral-900">
+      {appMode === 'storefront' && showIntroReveal && (
+        <IntroLogoReveal onComplete={() => setShowIntroReveal(false)} />
+      )}
       {appMode === 'studio' ? (
         <HybridStudioWorkspace
           design={design}
