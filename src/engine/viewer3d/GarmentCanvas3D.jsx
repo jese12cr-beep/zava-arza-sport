@@ -100,6 +100,7 @@ export default function GarmentCanvas3D({
   canvasSnapshotRef,
   activeKitRole = 'field',
   glovesDesign = null,
+  simpleMode = false,
 }) {
   const stageWrapperRef = useRef(null);
   const mountRef = useRef(null);
@@ -1089,6 +1090,12 @@ export default function GarmentCanvas3D({
           { id: 'gloves_palm', label: 'Palma Látex' },
           { id: 'gloves_strap', label: 'Muñequera' },
         ]
+      : simpleMode
+      ? [
+          { id: 'three_quarter', label: '3/4' },
+          { id: 'front', label: 'Frente' },
+          { id: 'back', label: isShorts ? 'Atrás' : 'Espalda' },
+        ]
       : isShorts
       ? [
           { id: 'three_quarter', label: '3/4' },
@@ -1144,6 +1151,8 @@ export default function GarmentCanvas3D({
             ? 'Guantes GK Pro 3D'
             : activeKitRole === 'goalkeeper' || design?.sleeveLength === 'long'
             ? 'Portero · Manga Larga'
+            : simpleMode
+            ? 'Vista Interactiva'
             : 'Studio 3D'}
         </span>
       </div>
@@ -1166,7 +1175,8 @@ export default function GarmentCanvas3D({
         ))}
       </div>
 
-      {/* Barra flotante lateral `#toolbox`: Cápsula glassmorphism en escritorio */}
+      {/* Barra flotante lateral `#toolbox`: solo en editor avanzado para mantener limpio el visor del cliente */}
+      {!simpleMode && (
       <div
         aria-label="Herramientas de visor 3D"
         className="hidden sm:flex absolute left-4 top-1/2 -translate-y-1/2 flex-col gap-2.5 p-2 rounded-2xl arza-glass-card z-10"
@@ -1220,6 +1230,7 @@ export default function GarmentCanvas3D({
           <StepBack className="w-5 h-5 stroke-[2]" />
         </button>
       </div>
+      )}
 
       {/* Gizmo flotante contextual Owayo para escalar, rotar, centrar, espejar, fijar o borrar sin salir del visor */}
       {activeSelectedDecal && !isDraggingObject && (
@@ -1348,8 +1359,8 @@ export default function GarmentCanvas3D({
       {(hoveringObjectLabel || isDraggingObject) && (
         <div className="pointer-events-none absolute bottom-16 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-slate-950/90 border border-emerald-400/50 text-[11px] font-bold text-emerald-300 shadow-lg whitespace-nowrap">
           {isDraggingObject
-            ? '🎯 Ajustando con SnapLines verdes Owayo + Sperrbezirk activo'
-            : `✋ Clic para editar o arrastrar «${hoveringObjectLabel}»`}
+            ? 'Ajustando posición sobre la prenda...'
+            : `Toca o arrastra «${hoveringObjectLabel}»`}
         </div>
       )}
     </div>

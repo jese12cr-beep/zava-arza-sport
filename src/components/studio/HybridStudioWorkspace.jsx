@@ -1488,7 +1488,7 @@ export default function HybridStudioWorkspace({
                   <ArzaLogo theme="dark" className="h-6 w-auto" />
                 </span>
                 <span className="text-xs font-black tracking-tight text-slate-900 truncate">
-                  Asistente · Paso {wizardStep} de 4
+                  Personaliza tu Uniforme · Paso {wizardStep} de 4
                 </span>
                 <span className="hidden md:inline-block text-[11px] font-bold text-emerald-800 bg-emerald-500/15 border border-emerald-500/25 px-2 py-0.5 rounded-md truncate">
                   {currentProduct.shortName || currentProduct.name}
@@ -1526,7 +1526,7 @@ export default function HybridStudioWorkspace({
                 className="px-3 min-h-10 rounded-xl arza-glass-card hover:bg-white text-xs font-bold text-slate-800 inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <FolderHeart className="w-4 h-4 text-rose-500" aria-hidden="true" />
-                <span className="hidden md:inline">Mis Diseños ({galleryCount})</span>
+                <span className="hidden md:inline">Guardados ({galleryCount})</span>
               </button>
 
               {onOpenCart && (
@@ -1544,17 +1544,6 @@ export default function HybridStudioWorkspace({
                   )}
                 </button>
               )}
-
-              <button
-                type="button"
-                id="btn-switch-to-pro-mode"
-                onClick={() => setStudioExperienceMode('pro')}
-                className="px-3 min-h-10 rounded-xl arza-pill-glass-green text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                title="Abrir todas las herramientas técnicas de diseñador"
-              >
-                <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Editor Pro</span>
-              </button>
             </div>
           </header>
 
@@ -1608,13 +1597,6 @@ export default function HybridStudioWorkspace({
                   )}
                 </button>
               )}
-              <button
-                type="button"
-                onClick={() => setStudioExperienceMode('pro')}
-                className="px-2 py-1 rounded-lg arza-pill-glass-green text-[11px] font-bold cursor-pointer"
-              >
-                Pro
-              </button>
             </div>
           </header>
         </>
@@ -1883,6 +1865,7 @@ export default function HybridStudioWorkspace({
                 design={design}
                 activeKitRole={isSoccerProduct ? activeKitRole : 'field'}
                 glovesDesign={glovesDesign}
+                simpleMode={studioExperienceMode === 'guided'}
                 activePlayer={
                   isSoccerProduct && activeKitRole === 'gloves'
                     ? activeGlovesKeeperPlayer
@@ -1917,18 +1900,20 @@ export default function HybridStudioWorkspace({
             />
           )}
 
-          {/* Marca de agua oficial ARZA SPORT en esquina superior derecha (solo escritorios amplios) */}
-          <div
-            aria-hidden="true"
-            className="hidden xl:block pointer-events-none select-none absolute z-[15] top-4 right-5 opacity-40 transition-opacity duration-200"
-          >
-            <ArzaLogo
-              theme="light"
-              variant="stacked"
-              decorative
-              className="h-9 sm:h-11 xl:h-12 w-auto saturate-75 drop-shadow-[0_1px_1px_rgba(255,255,255,0.8)]"
-            />
-          </div>
+          {/* Marca de agua discreta solo en editor técnico avanzado */}
+          {studioExperienceMode !== 'guided' && (
+            <div
+              aria-hidden="true"
+              className="hidden xl:block pointer-events-none select-none absolute z-[15] top-4 right-5 opacity-40 transition-opacity duration-200"
+            >
+              <ArzaLogo
+                theme="light"
+                variant="stacked"
+                decorative
+                className="h-9 sm:h-11 xl:h-12 w-auto saturate-75 drop-shadow-[0_1px_1px_rgba(255,255,255,0.8)]"
+              />
+            </div>
+          )}
 
           {/* Barra inferior sobre visor 3D sin traslapes en móvil o escritorio */}
           <div className="pointer-events-none absolute inset-x-2.5 sm:inset-x-4 bottom-2.5 sm:bottom-3.5 z-20 flex flex-wrap items-center justify-between gap-1.5">
@@ -2114,6 +2099,7 @@ export default function HybridStudioWorkspace({
                   onFinishOrder={() => onFinishOrderToCheckout?.()}
                   activeCameraPreset={cameraPreset}
                   onCameraFocus={handleChangeCameraPreset}
+                  onSwitchToProMode={() => setStudioExperienceMode('pro')}
                   onToast={showToast}
                 />
               )}

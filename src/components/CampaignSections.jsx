@@ -12,30 +12,34 @@ export default function CampaignSections({
   const essentials = [
     {
       id: 'caballero',
-      title: 'Patronaje Caballero',
-      caption: 'Corte recto profesional y manga ergonómica',
+      title: 'Corte Caballero',
+      caption: 'Ajuste deportivo recto y manga cómoda',
       image: resolveAssetUrl('assets/showcase/futbol_f3_jersey.jpg'),
+      objectPos: 'object-[50%_20%]',
       action: () => onSelectCategory?.('all', 'men'),
     },
     {
       id: 'dama',
-      title: 'Patronaje Dama',
-      caption: 'Silueta entallada en cintura, sisa y hombros',
+      title: 'Corte Dama',
+      caption: 'Silueta atlética adaptada a tu equipo',
       image: resolveAssetUrl('assets/showcase/futbol_f3w_women.jpg'),
+      objectPos: 'object-[50%_20%]',
       action: () => onSelectCategory?.('all', 'women'),
     },
     {
       id: 'portero',
-      title: 'Kit Portero & Guantes',
-      caption: 'Manga larga obligatoria con puños y guantes pro',
+      title: 'Portero y Guantes',
+      caption: 'Manga larga con puños y guantes a juego',
       image: resolveAssetUrl('assets/showcase/portero_gk_set.jpg'),
+      objectPos: 'object-center',
       action: () => onSelectGoalkeeper?.(),
     },
     {
       id: 'shorts',
-      title: 'Shorts Matchday',
-      caption: 'Tela SR-Tex™ anti-fricción con pretina elástica',
+      title: 'Shorts de Juego',
+      caption: 'Tela ligera y resistente con pretina elástica',
       image: resolveAssetUrl('assets/showcase/shorts_fp3_matchday.jpg'),
+      objectPos: 'object-center',
       action: () => onSelectProduct?.('football_shorts_fp3'),
     },
   ];
@@ -84,11 +88,11 @@ export default function CampaignSections({
               onClick={card.action}
               className="group text-left bg-white focus-visible:outline-3 focus-visible:outline-[#FA5400] cursor-pointer"
             >
-              <div className="w-full aspect-[4/3] bg-[#F5F5F5] rounded-none overflow-hidden mb-3">
+              <div className="w-full aspect-[4/3] bg-[#14181c] rounded-none overflow-hidden mb-3">
                 <img
                   src={card.image}
                   alt={card.title}
-                  className="w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-500"
+                  className={`w-full h-full object-cover ${card.objectPos || 'object-center'} group-hover:scale-[1.03] transition-transform duration-500`}
                   loading="lazy"
                 />
               </div>
@@ -108,8 +112,8 @@ export default function CampaignSections({
           <div className="relative aspect-[4/3] bg-[#111111] overflow-hidden rounded-none group">
             <img
               src={resolveAssetUrl('assets/showcase/campaign_split_futbol.jpg')}
-              alt="Serie Fútbol Apex ARZA SPORT — Tejido micro-pore de competición"
-              className="w-full h-full object-cover object-center group-hover:scale-[1.02] transition-transform duration-700"
+              alt="Equipación de Fútbol ARZA SPORT en acción"
+              className="w-full h-full object-cover object-[50%_18%] group-hover:scale-[1.02] transition-transform duration-700"
               loading="lazy"
             />
             <div
@@ -118,10 +122,10 @@ export default function CampaignSections({
             />
             <div className="absolute bottom-6 left-6 right-6 sm:bottom-10 sm:left-10 sm:right-10 text-white">
               <p className="text-sm sm:text-base font-medium text-white/95">
-                Serie Apex Fútbol · ARZA-Z01M / Z01W
+                Equipación de Fútbol · Caballero y Dama
               </p>
               <h2 className="mt-1 font-display-hero text-2xl sm:text-3xl font-extrabold uppercase tracking-tight">
-                TEJIDO MICRO-PORE Y CORTE PRO
+                LIGERA, FRESCA Y A TU MEDIDA
               </h2>
               <button
                 type="button"
@@ -137,8 +141,8 @@ export default function CampaignSections({
           <div className="relative aspect-[4/3] bg-[#111111] overflow-hidden rounded-none group">
             <img
               src={resolveAssetUrl('assets/showcase/campaign_split_basket.jpg')}
-              alt="Serie Court Baloncesto ARZA SPORT — Micromesh CoolDry FIBA"
-              className="w-full h-full object-cover object-center group-hover:scale-[1.02] transition-transform duration-700"
+              alt="Equipación de Baloncesto ARZA SPORT en duela"
+              className="w-full h-full object-cover object-[50%_18%] group-hover:scale-[1.02] transition-transform duration-700"
               loading="lazy"
             />
             <div
@@ -147,10 +151,10 @@ export default function CampaignSections({
             />
             <div className="absolute bottom-6 left-6 right-6 sm:bottom-10 sm:left-10 sm:right-10 text-white">
               <p className="text-sm sm:text-base font-medium text-white/95">
-                Serie Court Baloncesto · ARZA-B01M / B01W
+                Equipación de Baloncesto · Cancha y Torneo
               </p>
               <h2 className="mt-1 font-display-hero text-2xl sm:text-3xl font-extrabold uppercase tracking-tight">
-                MALLA COOLDRY™ DE COMPETICIÓN
+                MÁXIMA MOVILIDAD EN DUELA
               </h2>
               <button
                 type="button"

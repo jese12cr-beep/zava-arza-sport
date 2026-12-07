@@ -50,25 +50,25 @@ const WIZARD_STEPS = [
     step: 1,
     shortLabel: 'Uniforme',
     title: 'Paso 1 · Prenda y Jugadores',
-    subtitle: 'Elige la prenda y abre la ventana para tu lista de jugadores y portero.',
+    subtitle: 'Elige tu modelo y arma la lista de jugadores.',
   },
   {
     step: 2,
     shortLabel: 'Diseño',
     title: 'Paso 2 · Elegir Diseño',
-    subtitle: 'Escoge el corte gráfico y el estilo de cuello de tu equipación.',
+    subtitle: 'Escoge el estilo y cuello que más te guste.',
   },
   {
     step: 3,
     shortLabel: 'Colores',
     title: 'Paso 3 · Elegir Colores',
-    subtitle: 'Aplica una combinación o ajusta cada zona del uniforme.',
+    subtitle: 'Elige una combinación o ajusta los colores de tu club.',
   },
   {
     step: 4,
     shortLabel: 'Pedido',
     title: 'Paso 4 · Logos y Confirmar',
-    subtitle: 'Sube escudos, ajusta nombre/número y finaliza tu compra.',
+    subtitle: 'Sube tu escudo, agrega nombre/número y realiza tu pedido.',
   },
 ];
 
@@ -168,6 +168,7 @@ export default function GuidedStepWizardPanel({
   onFinishOrder,
   activeCameraPreset,
   onCameraFocus,
+  onSwitchToProMode,
   onToast,
 }) {
   const [sportFilter, setSportFilter] = useState('all');
@@ -874,7 +875,6 @@ export default function GuidedStepWizardPanel({
                 {step1Products.map((prod) => {
                   const isSel = prod.id === design.productModelId;
                   const media = getProductMedia(prod.id);
-                  const clubPrice = +(prod.basePrice * (1 - maxClubDiscountPct / 100)).toFixed(2);
                   return (
                     <div
                       key={prod.id}
@@ -889,14 +889,14 @@ export default function GuidedStepWizardPanel({
                         aria-pressed={isSel}
                         onClick={() => {
                           onSwitchProduct(prod.id);
-                          onToast?.(`${prod.shortName || prod.name} cargado`);
+                          onToast?.(`${prod.shortName || prod.name} seleccionado`);
                         }}
-                        className="w-full p-2 text-left cursor-pointer flex items-center gap-2.5"
+                        className="w-full p-2.5 text-left cursor-pointer flex items-center gap-2.5"
                       >
                         <ProductThumb product={prod} className="w-11 h-11 rounded-xl shrink-0" />
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                            <span className="text-[10px] font-semibold text-slate-500">
                               {prod.sport} · {media.fitLabel}
                             </span>
                             {isSel && (
@@ -914,30 +914,11 @@ export default function GuidedStepWizardPanel({
                           <div className="text-xs font-black text-slate-900 tabular-nums-pro">
                             ${prod.basePrice.toFixed(2)}
                           </div>
-                          <div className="text-[9px] font-bold text-emerald-700 tabular-nums-pro">
-                            -${maxClubDiscountPct}%: ${clubPrice.toFixed(2)}
+                          <div className="text-[9px] font-semibold text-emerald-700">
+                            Precio base
                           </div>
                         </div>
                       </button>
-
-                      {isSel && pairedProduct && (
-                        <div className="px-2.5 pb-2 pt-1 border-t border-emerald-200/70 flex items-center justify-between gap-2">
-                          <span className="text-[10px] font-bold text-emerald-950 truncate">
-                            Kit compatible: {pairedProduct.shortName} · {activeProductMedia.fabricSummary}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              onSyncPairedColors?.();
-                              onSwitchProduct(pairedProduct.id);
-                              onToast?.(`Cambiado a ${pairedProduct.shortName} con colores sincronizados`);
-                            }}
-                            className="px-2 py-0.5 rounded-lg bg-white hover:bg-emerald-100 text-emerald-900 border border-emerald-300 text-[10px] font-bold shrink-0 cursor-pointer transition-colors"
-                          >
-                            Cambiar a {pairedProduct.shortName}
-                          </button>
-                        </div>
-                      )}
                     </div>
                   );
                 })}
@@ -1148,11 +1129,11 @@ export default function GuidedStepWizardPanel({
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
-                      1. Corte gráfico ({availableFishDesigns.length})
+                      1. Estilo del uniforme ({availableFishDesigns.length})
                     </span>
                     {activeFishMeta && (
                       <span className="text-[10px] font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 truncate max-w-[180px]">
-                        {activeFishMeta.name} ({activeFishMeta.baseColors?.length || 3} zonas)
+                        {activeFishMeta.name} ({activeFishMeta.baseColors?.length || 3} tonos)
                       </span>
                     )}
                   </div>
@@ -1231,8 +1212,8 @@ export default function GuidedStepWizardPanel({
                                   />
                                 ))}
                               </div>
-                              <span className="text-[10px] text-slate-500 font-mono">
-                                {zones.length}z
+                              <span className="text-[10px] text-slate-400">
+                                {zones.length} tonos
                               </span>
                             </div>
                           </div>
@@ -1242,11 +1223,11 @@ export default function GuidedStepWizardPanel({
                   </div>
                 </div>
 
-                {/* 2B: Forma de cuello (especificación técnica) */}
+                {/* 2B: Tipo de cuello */}
                 {hasCollar && (
                   <div className="p-2.5 rounded-2xl arza-glass-card space-y-1.5">
                     <span className="text-xs font-black text-slate-900 block">
-                      2. Forma de cuello · En ficha técnica (base visor Cuello V)
+                      2. Tipo de cuello
                     </span>
                     <div className="grid grid-cols-3 gap-1.5">
                       {[
@@ -1290,7 +1271,7 @@ export default function GuidedStepWizardPanel({
                   <summary className="cursor-pointer list-none flex items-center justify-between gap-2 text-xs font-black text-slate-900">
                     <span className="inline-flex items-center gap-1.5">
                       <Layers className="w-4 h-4 text-emerald-700" aria-hidden="true" />
-                      <span>Tela, micro-relieve y trama (opcional)</span>
+                      <span>Tipo de tela y acabado (opcional)</span>
                     </span>
                     <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
                       <span>
@@ -1447,10 +1428,10 @@ export default function GuidedStepWizardPanel({
             <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
-                  Combinaciones listas ARZA ({COLOR_HARMONY_SUGGESTIONS.length})
+                  Combinaciones recomendadas ({COLOR_HARMONY_SUGGESTIONS.length})
                 </span>
-                <span className="text-[10px] font-mono text-emerald-700 font-bold">
-                  1 clic
+                <span className="text-[10px] text-emerald-700 font-bold">
+                  1 toque
                 </span>
               </div>
               <div className="grid grid-cols-2 gap-1.5 max-h-[132px] overflow-y-auto pr-0.5">
@@ -1503,7 +1484,7 @@ export default function GuidedStepWizardPanel({
             <div className="p-3 rounded-2xl arza-glass-card space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-black text-slate-900">
-                  {isEditingGloves ? 'Colores de Guantes 3D' : 'Ajustar por zona'}
+                  {isEditingGloves ? 'Colores de Guantes 3D' : 'Personalizar tonos'}
                 </span>
                 {!isEditingGloves && (
                 <button
@@ -1525,7 +1506,7 @@ export default function GuidedStepWizardPanel({
                   className="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-50 border border-slate-300 text-[11px] font-bold text-slate-800 inline-flex items-center gap-1 cursor-pointer"
                 >
                   <RefreshCw className="w-3 h-3" aria-hidden="true" />
-                  <span>Invertir Principal ↔ Segundo</span>
+                  <span>Invertir tonos</span>
                 </button>
                 )}
               </div>
@@ -1604,9 +1585,8 @@ export default function GuidedStepWizardPanel({
                     <label htmlFor={customColorId} className="text-xs font-bold text-slate-800 block">
                       Tono exacto de tu club
                     </label>
-                    <span className="text-[10px] font-mono text-slate-500 block truncate">
-                      {activeZoneColorObj?.name || activeZoneColorObj?.code || 'ARZA'} ·{' '}
-                      {(activeZoneColorObj?.hex || '#FA5400').toUpperCase()}
+                    <span className="text-[11px] font-medium text-slate-500 block truncate">
+                      {activeZoneColorObj?.name || 'Color personalizado'}
                     </span>
                   </div>
                   <input
@@ -1677,9 +1657,8 @@ export default function GuidedStepWizardPanel({
               <div className="flex items-center justify-between">
                 <span className="text-xs font-black text-slate-900 flex items-center gap-1.5">
                   <Shield className="w-4 h-4 text-emerald-700" aria-hidden="true" />
-                  <span>Escudo del Club y Sponsors ({logoDecals.length})</span>
+                  <span>Escudo del Club y Logos ({logoDecals.length})</span>
                 </span>
-                <span className="text-[10px] font-mono text-slate-500">PNG / SVG / JPG</span>
               </div>
 
               <div
@@ -1736,9 +1715,6 @@ export default function GuidedStepWizardPanel({
                           {ld.label || 'Escudo en prenda'}
                         </span>
                         <div className="flex items-center gap-1 shrink-0">
-                          <span className="text-[10px] font-mono text-slate-500 mr-0.5">
-                            {Math.round((ld.scale ?? 1) * 100)}%
-                          </span>
                           <button
                             type="button"
                             aria-label={`Reducir tamaño de ${ld.label}`}
@@ -2044,7 +2020,7 @@ export default function GuidedStepWizardPanel({
 
               <div className="flex items-center justify-between gap-2 pt-0.5">
                 <label htmlFor={dorsalColorId} className="text-[11px] font-bold text-slate-700">
-                  Color dorsal ({activeDorsalFillHex})
+                  Color de nombre y número
                 </label>
                 <div className="flex items-center gap-1.5">
                   {DORSAL_QUICK_COLORS.map((dc) => {
@@ -2082,10 +2058,10 @@ export default function GuidedStepWizardPanel({
                 </div>
               </div>
 
-              {/* Opciones avanzadas de dorsal/tipografía/texto en desplegable compacto */}
+              {/* Opciones de tipografía y texto adicional en desplegable discreto */}
               <details className="rounded-xl bg-white/75 border border-slate-200 p-2 group">
                 <summary className="cursor-pointer list-none flex items-center justify-between gap-2 text-[11px] font-bold text-slate-800">
-                  <span>Tipografía ({SPORT_FONTS.length}), visibilidad y texto extra</span>
+                  <span>Estilo de letra y texto adicional (opcional)</span>
                   <ChevronRight
                     className="w-3.5 h-3.5 text-slate-500 transition-transform group-open:rotate-90"
                     aria-hidden="true"
@@ -2410,6 +2386,16 @@ export default function GuidedStepWizardPanel({
             </>
           )}
         </div>
+        {onSwitchToProMode && (
+          <button
+            type="button"
+            id="btn-switch-to-pro-mode"
+            onClick={onSwitchToProMode}
+            className="w-full text-center text-[10px] font-medium text-slate-400 hover:text-slate-600 underline underline-offset-2 pt-0.5 cursor-pointer"
+          >
+            ¿Eres diseñador? Abrir editor técnico avanzado
+          </button>
+        )}
       </div>
 
       {/* Modal Obligatorio de Confirmación Bidireccional al Avanzar o Regresar */}

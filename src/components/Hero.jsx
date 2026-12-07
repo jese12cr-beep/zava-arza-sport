@@ -102,14 +102,14 @@ export default function Hero({ onStartDesigning }) {
         </span>
       </div>
 
-      {/* Fotografía Editorial Full-Bleed sin esquinas redondeadas */}
+      {/* Fotografía Editorial Full-Bleed encuadrada con aire superior */}
       <div className="w-full max-w-[1440px] mx-auto lg:px-12">
-        <div className="w-full bg-[#F5F5F5] overflow-hidden rounded-none">
+        <div className="w-full bg-[#111111] overflow-hidden rounded-none">
           <img
             src={resolveAssetUrl('assets/showcase/campaign_hero_wide.jpg')}
-            alt="Campaña oficial ARZA SPORT by Grupo Zava — Kits sublimados para fútbol y baloncesto"
+            alt="Campaña oficial ARZA SPORT by Grupo Zava — Equipaciones personalizadas de fútbol"
             fetchPriority="high"
-            className="w-full h-[280px] sm:h-[360px] lg:h-[390px] object-cover object-center"
+            className="w-full h-[300px] sm:h-[400px] lg:h-[460px] object-cover object-[50%_18%]"
           />
         </div>
       </div>
@@ -117,7 +117,7 @@ export default function Hero({ onStartDesigning }) {
       {/* Bloque Tipográfico Centrado sobre fondo Blanco Puro estilo Nike MX */}
       <div className="max-w-4xl mx-auto px-6 pt-6 pb-10 sm:pt-8 sm:pb-12 text-center flex flex-col items-center">
         <p className="text-sm sm:text-base font-medium text-[#111111] mb-2">
-          Personalización Oficial ARZA · Caballero y Dama
+          Personaliza tu uniforme ideal · Caballero y Dama
         </p>
 
         <h1 className="font-display-hero font-extrabold uppercase text-[#111111] arza-hero-headline">
@@ -125,7 +125,7 @@ export default function Hero({ onStartDesigning }) {
         </h1>
 
         <p className="mt-3 text-sm sm:text-base text-[#111111] font-body-lg max-w-[60ch]">
-          1. Uniforme, Portero, Guantes y Nombres · 2. Diseño y Tela · 3. Colores · 4. Logos y Pedido. Sublimación digital en telas técnicas XS a XXL.
+          Elige tu modelo, combina los colores de tu equipo, agrega nombres y recibe calidad profesional sin mínimo de compra.
         </p>
 
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
@@ -134,14 +134,14 @@ export default function Hero({ onStartDesigning }) {
             onClick={() => onStartDesigning(null)}
             className="arza-btn-dark px-7 py-2.5 text-sm sm:text-base font-medium inline-flex items-center justify-center cursor-pointer"
           >
-            Empezar Paso 1
+            Diseñar mi Uniforme
           </button>
 
           <a
             href="#drops-catalog"
             className="arza-btn-outline px-7 py-2.5 text-sm sm:text-base font-medium inline-flex items-center justify-center"
           >
-            Ver Catálogo
+            Ver Prendas
           </a>
         </div>
       </div>

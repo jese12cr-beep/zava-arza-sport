@@ -175,7 +175,7 @@ export default function ProductCatalog({
             Elige tu Prenda ({filteredProducts.length})
           </h2>
           <p className="text-sm text-[#707072] mt-0.5">
-            Modelos técnicos para fútbol, portero, baloncesto, chamarras y e-sports · Caballero y Dama
+            Uniformes para fútbol, portero, baloncesto, chamarras y e-sports · Caballero y Dama
           </p>
         </div>
 
@@ -339,7 +339,7 @@ export default function ProductCatalog({
                     <img
                       src={media.image}
                       alt={item.name}
-                      className="w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-500"
+                      className="w-full h-full object-cover object-[50%_20%] group-hover:scale-[1.03] transition-transform duration-500"
                     />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center text-[#707072]">
@@ -350,10 +350,7 @@ export default function ProductCatalog({
 
                 <div className="flex flex-col flex-1">
                   <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[#9E3500]">
-                    <span>{media.tag || item.owayoCutCode}</span>
-                    <span className="font-mono text-[11px] text-[#707072]">
-                      {item.owayoCutCode}
-                    </span>
+                    <span>{media.tag || item.sport}</span>
                   </div>
 
                   <h3 className="mt-1 text-base font-medium text-[#111111] leading-snug">

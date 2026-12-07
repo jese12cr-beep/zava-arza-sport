@@ -17,27 +17,27 @@ export default function QualityShowcase({ onOpenTexturesInStudio }) {
   const specs = [
     {
       icon: Wind,
-      badge: '145–155 g/m²',
-      title: 'TS-Tex & CoolDry™ Microperforado',
-      desc: 'Poliéster técnico con microcanales de ventilación que evacuan la humedad durante todo el partido.',
+      badge: 'Ultra Ligera',
+      title: 'Tela Fresca y Transpirable',
+      desc: 'Poliéster deportivo suave que mantiene la ventilación durante todo el partido.',
     },
     {
       icon: Sparkles,
-      badge: 'Fijado 210°C',
-      title: 'Sublimación Digital Indeleble',
-      desc: 'Pigmentos integrados directo en la fibra: no agregan peso y conservan el tono lavado tras lavado.',
+      badge: 'Color Vivo',
+      title: 'Colores que No Se Despintan',
+      desc: 'Los tonos y tu escudo quedan integrados en la tela sin cuartearse ni despegarse.',
     },
     {
       icon: Zap,
-      badge: '4 Hilos Pro',
-      title: 'Costura Plana Reforzada',
-      desc: 'Uniones ergonómicas diseñadas para resistir tirones y uso continuo en ligas competitivas.',
+      badge: 'Uso Rudo',
+      title: 'Costuras Resistentes',
+      desc: 'Uniones cómodas sin roces diseñadas para aguantar partidos y entrenamientos.',
     },
     {
       icon: Scissors,
-      badge: 'XS – XXL ♂ / ♀',
-      title: 'Patronaje Zava Escala 1:1',
-      desc: 'Trazos diferenciados para Caballero y Dama desarrollados para máximo rendimiento en cancha.',
+      badge: 'XS a XXL',
+      title: 'Tallas Caballero y Dama',
+      desc: 'Ajuste pensado para hombres y mujeres para que cada jugador se sienta cómodo.',
     },
   ];
 
@@ -50,16 +50,16 @@ export default function QualityShowcase({ onOpenTexturesInStudio }) {
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
           <div className="max-w-2xl">
             <h2 className="text-xl sm:text-2xl font-medium text-[#111111]">
-              Ingeniería Textil ARZA SPORT
+              Calidad Pensada para el Juego
             </h2>
             <p className="text-sm sm:text-base text-[#707072] mt-1">
-              Cortamos, sublimamos y confeccionamos cada prenda desde cero sobre moldes certificados de competición.
+              Prendas cómodas, ligeras y listas para lucir como equipo desde el primer partido.
             </p>
           </div>
 
           <span className="inline-flex items-center gap-2 text-xs sm:text-sm font-medium text-[#111111]">
             <ShieldCheck className="w-4 h-4" aria-hidden="true" />
-            <span>Protección UV 50+ · Lavado 60°C</span>
+            <span>Protección UV 50+ · Lavado fácil</span>
           </span>
         </div>
 
@@ -95,10 +95,10 @@ export default function QualityShowcase({ onOpenTexturesInStudio }) {
           <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-[#E5E5E5]">
             <div>
               <h3 className="text-lg sm:text-xl font-medium text-[#111111]">
-                {ACTIVE_WEAVE_SWATCHES.length} Texturas de Tejido para Sublimación Pro
+                Conoce Nuestras Telas ({ACTIVE_WEAVE_SWATCHES.length} opciones)
               </h3>
               <p className="text-sm text-[#707072] mt-0.5">
-                Cambia el tono de muestra para inspeccionar el tejido a nivel macro
+                Toca un color para ver cómo luce la textura real de cada tela
               </p>
             </div>
 
@@ -130,7 +130,7 @@ export default function QualityShowcase({ onOpenTexturesInStudio }) {
                   onClick={onOpenTexturesInStudio}
                   className="arza-btn-dark px-5 py-2 text-xs sm:text-sm font-medium inline-flex items-center justify-center cursor-pointer"
                 >
-                  Explorar Telas
+                  Probar en el Personalizador
                 </button>
               )}
             </div>
