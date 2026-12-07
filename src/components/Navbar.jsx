@@ -36,13 +36,13 @@ export function UtilityBar({
           Personalizador
         </button>
         <span aria-hidden="true" className="text-[#CACACB]">|</span>
-        <a
-          href="#drops-catalog"
-          onClick={() => onSelectCategory?.('all', 'all')}
-          className="hover:text-[#707072] transition-colors"
+        <button
+          type="button"
+          onClick={() => onSelectCategory?.('Fútbol', 'all')}
+          className="hover:text-[#707072] transition-colors cursor-pointer"
         >
-          Catálogo (11)
-        </a>
+          Fútbol Pro
+        </button>
         <span aria-hidden="true" className="text-[#CACACB]">|</span>
         <button
           type="button"
@@ -85,6 +85,7 @@ export default function Navbar({
   onSelectCategory,
   searchQuery = '',
   onSearchChange,
+  onSearchSubmit,
 }) {
   const menuId = useId();
   const searchInputId = useId();
@@ -203,25 +204,20 @@ export default function Navbar({
     setFallbackOpen(false);
   };
 
-  const scrollToCatalog = () => {
-    const target = document.getElementById('drops-catalog');
-    if (target) {
-      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
-    }
-  };
-
   const handleCategoryNav = (sport, gender) => {
     handleCloseCollapsedMenu();
     if (onSelectCategory) {
       onSelectCategory(sport, gender);
     }
-    scrollToCatalog();
   };
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
-    scrollToCatalog();
+    if (onSearchSubmit) {
+      onSearchSubmit(searchQuery);
+    } else if (onSelectCategory) {
+      onSelectCategory('all', 'all');
+    }
   };
 
   const navItems = [

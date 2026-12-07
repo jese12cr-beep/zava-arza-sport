@@ -18,6 +18,7 @@ import { drawUclGraphicMm, drawUclCrestMm } from './uclKitsEngine';
 import { drawSponsorLogoMm } from './sponsorLogosEngine';
 import { resolveAssetUrl } from '../../utils/assetUrl';
 import { drawArzaLogoOnCanvas } from '../../components/brand/ArzaLogo';
+import { paintStyledTextGlyph } from './textEffectRenderer';
 
 // Caché de máscaras decodificadas `.fish`: key = `${fishUrl}` -> Promise<Map<partName, { width, height, zones: Uint8Array }>>
 export const decodedFishCache = new Map();
@@ -661,9 +662,11 @@ function drawStyledTextMm(ctx, {
   fontFamily = "'Bebas Neue', sans-serif",
   fontSizeMm = 42,
   fillHex = '#ffffff',
+  fillHex2 = '',
   outlineHex = '#0c2340',
   outlineWidthMm = 2.4,
   outline2Hex = '',
+  textEffect = 'solid',
   archDeg = 0,
   scaleX = 1,
   letterSpacingMm = 0,
@@ -677,18 +680,15 @@ function drawStyledTextMm(ctx, {
   ctx.miterLimit = 2;
 
   const paintGlyph = (str, x, y) => {
-    if (outline2Hex) {
-      ctx.lineWidth = outlineWidthMm * 2.1;
-      ctx.strokeStyle = outline2Hex;
-      ctx.strokeText(str, x, y);
-    }
-    if (outlineHex && outlineWidthMm > 0) {
-      ctx.lineWidth = outlineWidthMm;
-      ctx.strokeStyle = outlineHex;
-      ctx.strokeText(str, x, y);
-    }
-    ctx.fillStyle = fillHex;
-    ctx.fillText(str, x, y);
+    paintStyledTextGlyph(ctx, str, x, y, {
+      fontPx: fontSizeMm,
+      fillHex,
+      fillHex2: fillHex2 || outline2Hex || '#fa5400',
+      outlineHex,
+      outlineWidth: outlineWidthMm,
+      outline2Hex,
+      textEffect,
+    });
   };
 
   if (Math.abs(archDeg) < 2 || text.length < 2) {
@@ -862,9 +862,11 @@ export function composeGarmentPartCanvas(
         fontFamily: decal.fontFamily || "'Chakra Petch', sans-serif",
         fontSizeMm: decal.sizeMm.height * scale * 0.86,
         fillHex: decal.fillHex || '#ffffff',
+        fillHex2: decal.fillHex2 || '',
         outlineHex: decal.outlineHex || '',
         outlineWidthMm: decal.outlineWidthMm ?? 2.0,
         outline2Hex: decal.outline2Hex || '',
+        textEffect: decal.textEffect || 'solid',
         archDeg: decal.archDeg || 0,
         letterSpacingMm: decal.letterSpacingMm || 0,
       });
@@ -947,8 +949,10 @@ export function composeGarmentPartCanvas(
         fontFamily: nameSlot.fontFamily || "'Bebas Neue', sans-serif",
         fontSizeMm: nameSlot.capHeightMm || 52,
         fillHex: nameSlot.fillHex || '#ffffff',
+        fillHex2: nameSlot.fillHex2 || '',
         outlineHex: nameSlot.outlineHex || '#0c2340',
         outlineWidthMm: nameSlot.outlineWidthMm ?? 3.0,
+        textEffect: nameSlot.textEffect || 'solid',
         archDeg: nameSlot.archDeg || 0,
         scaleX: condenseX,
       });
@@ -966,9 +970,11 @@ export function composeGarmentPartCanvas(
         fontFamily: numSlot.fontFamily || "'Bebas Neue', sans-serif",
         fontSizeMm: numSlot.heightMm || 225,
         fillHex: numSlot.fillHex || '#ffffff',
+        fillHex2: numSlot.fillHex2 || numSlot.inlineHex || '',
         outlineHex: numSlot.outlineHex || '#0c2340',
         outlineWidthMm: numSlot.outlineWidthMm ?? 4.8,
         outline2Hex: numSlot.inlineHex || '',
+        textEffect: numSlot.textEffect || 'solid',
       });
       ctx.restore();
       drawSlotHighlightIfSelected('playerNumberBack', numSlot.centerMm, (numSlot.heightMm || 225) * 0.85, (numSlot.heightMm || 225) * 0.92);
@@ -986,8 +992,10 @@ export function composeGarmentPartCanvas(
         fontFamily: frontNum.fontFamily || "'Bebas Neue', sans-serif",
         fontSizeMm: frontNum.heightMm || 48,
         fillHex: frontNum.fillHex || '#ffcd00',
+        fillHex2: frontNum.fillHex2 || '',
         outlineHex: frontNum.outlineHex || '#0c2340',
         outlineWidthMm: frontNum.outlineWidthMm ?? 2.2,
+        textEffect: frontNum.textEffect || 'solid',
       });
       ctx.restore();
       drawSlotHighlightIfSelected('playerNumberFront', frontNum.centerMm, (frontNum.heightMm || 48) * 1.1, (frontNum.heightMm || 48) * 1.0);
@@ -1004,8 +1012,10 @@ export function composeGarmentPartCanvas(
       fontFamily: slvNum.fontFamily || "'Bebas Neue', sans-serif",
       fontSizeMm: slvNum.heightMm || 44,
       fillHex: slvNum.fillHex || '#ffffff',
+      fillHex2: slvNum.fillHex2 || '',
       outlineHex: slvNum.outlineHex || '#0c2340',
       outlineWidthMm: 2.0,
+      textEffect: slvNum.textEffect || 'solid',
     });
     ctx.restore();
     drawSlotHighlightIfSelected('playerNumberSleeve', slvNum.centerMm, (slvNum.heightMm || 44) * 1.1, (slvNum.heightMm || 44) * 1.0);
@@ -1021,8 +1031,10 @@ export function composeGarmentPartCanvas(
       fontFamily: shNum.fontFamily || "'Bebas Neue', sans-serif",
       fontSizeMm: shNum.heightMm || 68,
       fillHex: shNum.fillHex || '#ffffff',
+      fillHex2: shNum.fillHex2 || '',
       outlineHex: shNum.outlineHex || '#101820',
       outlineWidthMm: shNum.outlineWidthMm ?? 2.8,
+      textEffect: shNum.textEffect || 'solid',
     });
     ctx.restore();
     drawSlotHighlightIfSelected('playerNumberShorts', shNum.centerMm, (shNum.heightMm || 68) * 1.1, (shNum.heightMm || 68) * 1.0);

@@ -1232,9 +1232,9 @@ export default function GarmentCanvas3D({
       </div>
       )}
 
-      {/* Gizmo flotante contextual Owayo para escalar, rotar, centrar, espejar, fijar o borrar sin salir del visor */}
-      {activeSelectedDecal && !isDraggingObject && (
-        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-10 flex items-center gap-1 px-2.5 py-1.5 rounded-2xl bg-slate-950/92 border border-slate-700/90 shadow-2xl backdrop-blur-md max-w-[94%] overflow-x-auto">
+      {/* Gizmo flotante contextual Owayo (solo modo Pro, elevado sobre la barra inferior del kit) */}
+      {!simpleMode && activeSelectedDecal && !isDraggingObject && (
+        <div className="absolute bottom-14 left-1/2 -translate-x-1/2 z-10 flex items-center gap-1 px-2.5 py-1.5 rounded-2xl bg-slate-950/92 border border-slate-700/90 shadow-2xl backdrop-blur-md max-w-[94%] overflow-x-auto">
           <span className="text-[11px] font-bold text-amber-300 px-1.5 truncate max-w-[120px]">
             {activeSelectedDecal.label}
           </span>

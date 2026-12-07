@@ -174,6 +174,26 @@ export async function processUploadedArtwork(file) {
   let minX = w, minY = h, maxX = 0, maxY = 0;
   let hasOpaque = false;
 
+  // Detectar si las esquinas tienen fondo claro opaco (típico JPG de escudo sobre papel blanco)
+  const cornerCoords = [
+    [0, 0],
+    [w - 1, 0],
+    [0, h - 1],
+    [w - 1, h - 1],
+    [Math.floor(w / 2), 0],
+    [Math.floor(w / 2), h - 1],
+  ];
+  let lightBorderSamples = 0;
+  for (const [cx, cy] of cornerCoords) {
+    const idx = (cy * w + cx) * 4;
+    const alpha = data[idx + 3];
+    const minCh = Math.min(data[idx], data[idx + 1], data[idx + 2]);
+    if (alpha >= 235 && minCh >= 224) {
+      lightBorderSamples++;
+    }
+  }
+  const hasWhiteBorderBg = !file.type.includes('png') ? lightBorderSamples >= 4 : lightBorderSamples >= 5;
+
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       const alpha = data[(y * w + x) * 4 + 3];
@@ -229,6 +249,7 @@ export async function processUploadedArtwork(file) {
     previewUrl: proxyUrl,
     dataUrl,
     imageElement: proxyImg,
+    hasWhiteBorderBg,
   };
 }
 
@@ -271,32 +292,76 @@ export function getFilteredArtworkDrawable(asset, { removeWhiteBg = false, white
   if (removeWhiteBg || invertImage) {
     const imgData = ctx.getImageData(0, 0, w, h);
     const d = imgData.data;
-    const softStart = Math.max(150, whiteThreshold - 26);
+    const softStart = Math.max(145, whiteThreshold - 30);
     const range = Math.max(1, whiteThreshold - softStart);
 
-    for (let i = 0; i < d.length; i += 4) {
-      let r = d[i], g = d[i + 1], b = d[i + 2], a = d[i + 3];
-      if (a === 0) continue;
-
-      if (removeWhiteBg) {
+    if (removeWhiteBg) {
+      // Flood-fill conectado desde los 4 bordes exteriores para quitar fondo blanco sin perforar blancos internos
+      const totalPixels = w * h;
+      const visited = new Uint8Array(totalPixels);
+      const isBgSeed = (pIdx) => {
+        const off = pIdx * 4;
+        const a = d[off + 3];
+        if (a === 0) return true;
+        const r = d[off], g = d[off + 1], b = d[off + 2];
         const minCh = Math.min(r, g, b);
-        if (minCh >= whiteThreshold) {
-          a = 0;
-        } else if (minCh > softStart) {
-          a = Math.round(a * (1 - (minCh - softStart) / range));
+        const maxCh = Math.max(r, g, b);
+        return minCh >= softStart && maxCh - minCh <= 46;
+      };
+
+      const queue = new Int32Array(totalPixels);
+      let head = 0;
+      let tail = 0;
+
+      const pushIfBg = (x, y) => {
+        if (x < 0 || x >= w || y < 0 || y >= h) return;
+        const pIdx = y * w + x;
+        if (visited[pIdx]) return;
+        if (isBgSeed(pIdx)) {
+          visited[pIdx] = 1;
+          queue[tail++] = pIdx;
         }
+      };
+
+      for (let x = 0; x < w; x++) {
+        pushIfBg(x, 0);
+        pushIfBg(x, h - 1);
+      }
+      for (let y = 1; y < h - 1; y++) {
+        pushIfBg(0, y);
+        pushIfBg(w - 1, y);
       }
 
-      if (invertImage && a > 0) {
-        r = 255 - r;
-        g = 255 - g;
-        b = 255 - b;
-      }
+      while (head < tail) {
+        const pIdx = queue[head++];
+        const x = pIdx % w;
+        const y = (pIdx / w) | 0;
 
-      d[i] = r;
-      d[i + 1] = g;
-      d[i + 2] = b;
-      d[i + 3] = a;
+        const off = pIdx * 4;
+        const a = d[off + 3];
+        if (a > 0) {
+          const minCh = Math.min(d[off], d[off + 1], d[off + 2]);
+          if (minCh >= whiteThreshold) {
+            d[off + 3] = 0;
+          } else if (minCh > softStart) {
+            d[off + 3] = Math.round(a * (1 - (minCh - softStart) / range));
+          }
+        }
+
+        if (x + 1 < w) pushIfBg(x + 1, y);
+        if (x > 0) pushIfBg(x - 1, y);
+        if (y + 1 < h) pushIfBg(x, y + 1);
+        if (y > 0) pushIfBg(x, y - 1);
+      }
+    }
+
+    if (invertImage) {
+      for (let i = 0; i < d.length; i += 4) {
+        if (d[i + 3] === 0) continue;
+        d[i] = 255 - d[i];
+        d[i + 1] = 255 - d[i + 1];
+        d[i + 2] = 255 - d[i + 2];
+      }
     }
     ctx.putImageData(imgData, 0, 0);
   }

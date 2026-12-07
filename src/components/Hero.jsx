@@ -11,12 +11,12 @@ const PROMO_MESSAGES = [
   },
   {
     text: 'Aprovecha 3, 6 y 9 MSI con tarjeta de crédito al confirmar tu pedido.',
-    cta: 'Explorar prendas',
-    type: 'catalog',
+    cta: 'Personalizar Fútbol',
+    type: 'futbol',
   },
 ];
 
-export default function Hero({ onStartDesigning }) {
+export default function Hero({ onStartDesigning, onOpenQuoteModal }) {
   const [promoIdx, setPromoIdx] = useState(0);
   const heroBrandRef = useRef(null);
 
@@ -46,15 +46,11 @@ export default function Hero({ onStartDesigning }) {
   const currentPromo = PROMO_MESSAGES[promoIdx];
 
   const handlePromoAction = () => {
-    if (currentPromo.type === 'studio') {
-      onStartDesigning(null);
+    if (currentPromo.type === 'futbol') {
+      onStartDesigning('futbol_jersey_pro_vneck');
       return;
     }
-    const target = document.getElementById('drops-catalog');
-    if (target) {
-      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
-    }
+    onStartDesigning(null);
   };
 
   return (
@@ -137,12 +133,23 @@ export default function Hero({ onStartDesigning }) {
             Diseñar mi Uniforme
           </button>
 
-          <a
-            href="#drops-catalog"
-            className="arza-btn-outline px-7 py-2.5 text-sm sm:text-base font-medium inline-flex items-center justify-center"
+          <button
+            type="button"
+            onClick={() => onStartDesigning('futbol_jersey_pro_vneck')}
+            className="arza-btn-outline px-7 py-2.5 text-sm sm:text-base font-medium inline-flex items-center justify-center cursor-pointer"
           >
-            Ver Prendas
-          </a>
+            Fútbol Pro
+          </button>
+
+          {onOpenQuoteModal && (
+            <button
+              type="button"
+              onClick={onOpenQuoteModal}
+              className="text-sm font-semibold underline underline-offset-4 text-[#111111] hover:text-[#707072] px-3 py-2 cursor-pointer"
+            >
+              Cotizar Equipo
+            </button>
+          )}
         </div>
       </div>
     </section>

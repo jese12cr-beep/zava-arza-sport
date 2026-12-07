@@ -10,16 +10,20 @@ import {
   RefreshCw,
   Shield,
   ShieldCheck,
+  Sparkles,
   Trash2,
   Type,
   Upload,
   Users,
+  Wand2,
   X,
 } from 'lucide-react';
 import ArzaLogo from '../brand/ArzaLogo';
 import FabricSwatchThumb from '../brand/FabricSwatchThumb';
 import ProductThumb from '../brand/ProductThumb';
 import FishPatternThumb from './FishPatternThumb';
+import StepColorHslPicker from './StepColorHslPicker';
+import CrestStudioGeneratorCard from './CrestStudioGeneratorCard';
 import { getProductMedia } from '../../data/productMediaRegistry';
 import {
   COLOR_HARMONY_SUGGESTIONS,
@@ -28,6 +32,7 @@ import {
   GLOVE_CUT_STYLES,
   GLOVE_PAIR_UNIT_PRICE,
   SPORT_FONTS,
+  TEXT_EFFECT_PRESETS,
   VECTOR_CREST_PRESETS,
   VOLUME_TIERS,
   ZONE_SURFACE_PATTERNS,
@@ -48,36 +53,43 @@ function wizardRangeVars(val, min, max) {
 const WIZARD_STEPS = [
   {
     step: 1,
-    shortLabel: 'Uniforme',
-    title: 'Paso 1 · Prenda y Jugadores',
-    subtitle: 'Elige tu modelo y arma la lista de jugadores.',
+    shortLabel: 'Modelo',
+    title: 'Paso 1 · Concepto, Equipo y Modelo',
+    subtitle: 'Elige deporte, corte Caballero/Dama, lista de jugadores y modelo de prenda.',
   },
   {
     step: 2,
     shortLabel: 'Diseño',
-    title: 'Paso 2 · Elegir Diseño',
-    subtitle: 'Escoge el estilo y cuello que más te guste.',
+    title: 'Paso 2 · Elegir Diseño y Tela',
+    subtitle: 'Escoge el diseño visual, cuello y tela deportiva.',
   },
   {
     step: 3,
     shortLabel: 'Colores',
-    title: 'Paso 3 · Elegir Colores',
-    subtitle: 'Elige una combinación o ajusta los colores de tu club.',
+    title: 'Paso 3 · Paletas y Color HSL',
+    subtitle: 'Elige combinaciones listas o ajusta cada color en HSL libre.',
   },
   {
     step: 4,
-    shortLabel: 'Pedido',
-    title: 'Paso 4 · Logos y Confirmar',
-    subtitle: 'Sube tu escudo, agrega nombre/número y realiza tu pedido.',
+    shortLabel: 'Logos y Texto',
+    title: 'Paso 4 · Logotipos, Tipografías y Pedido',
+    subtitle: 'Sube o genera escudos sin fondo, elige efectos de letra y confirma.',
   },
 ];
 
-const SPORT_FILTER_PILLS = [
-  { id: 'all', label: 'Todos' },
-  { id: 'Fútbol', label: 'Fútbol' },
-  { id: 'Baloncesto', label: 'Baloncesto' },
+const EXTRA_CONCEPT_PILLS = [
   { id: 'Chaquetas', label: 'Chaquetas' },
   { id: 'E-Sports', label: 'E-Sports' },
+  { id: 'all', label: 'Ver Todos' },
+];
+
+const FONT_CATEGORY_PILLS = [
+  'Todas',
+  'Fútbol Pro',
+  'Basket & Colegial',
+  'Stencil & Urbano',
+  'Velocidad & Moderno',
+  'Futurista & E-Sports',
 ];
 
 const ACTIVE_APPAREL_PRODUCTS = ENGINE_PRODUCTS.filter(
@@ -144,6 +156,7 @@ export default function GuidedStepWizardPanel({
   droppablePanels,
   logoDecals,
   textDecals,
+  artworkRegistry = {},
   activePlayer,
   roster,
   activeRosterIndex,
@@ -171,8 +184,9 @@ export default function GuidedStepWizardPanel({
   onSwitchToProMode,
   onToast,
 }) {
-  const [sportFilter, setSportFilter] = useState('all');
+  const [conceptOverride, setConceptOverride] = useState(null); // null => sigue deporte del modelo activo, 'all' => ver todos
   const [showAllGenders, setShowAllGenders] = useState(false);
+  const [fontCatFilter, setFontCatFilter] = useState('Todas');
   const [customTextDraft, setCustomTextDraft] = useState('');
   const [isDragOverUpload, setIsDragOverUpload] = useState(false);
   const [pendingStepConfirm, setPendingStepConfirm] = useState(null);
@@ -185,6 +199,7 @@ export default function GuidedStepWizardPanel({
   const logoInputId = useId();
   const customColorId = useId();
   const dorsalColorId = useId();
+  const dorsalColor2Id = useId();
   const sampleNameId = useId();
   const sampleNumberId = useId();
   const customTextInputId = useId();
@@ -193,6 +208,7 @@ export default function GuidedStepWizardPanel({
   const gloveStrapNameToggleId = useId();
   const confirmTitleId = useId();
   const isSoccerProduct = !currentProduct || currentProduct.sport === 'Fútbol';
+  const activeConcept = conceptOverride === 'all' ? 'all' : currentProduct?.sport || 'Fútbol';
   const isEditingGloves = isSoccerProduct && activeKitRole === 'gloves';
   const isEditingKeeper = isSoccerProduct && activeKitRole === 'goalkeeper';
   const unifiedTotals = useMemo(
@@ -214,6 +230,13 @@ export default function GuidedStepWizardPanel({
 
   const isShorts = ['football_shorts', 'basketball_shorts'].includes(currentProduct?.garmentShape);
   const isJacket = currentProduct?.garmentCategory === 'jacket';
+  const visibleFabricWeaves = useMemo(
+    () =>
+      isJacket
+        ? ACTIVE_FABRIC_WEAVES
+        : ACTIVE_FABRIC_WEAVES.filter((w) => w.id !== 'k_tex_wind'),
+    [isJacket]
+  );
   const isAccessory = currentProduct?.renderMode === 'FAUX_3D_LAYERED_WEBP';
   const hasCollar =
     !isShorts && !isAccessory && !isJacket && currentProduct?.garmentShape !== 'basketball_tank';
@@ -289,6 +312,56 @@ export default function GuidedStepWizardPanel({
     }
   };
 
+  const handleSelectConcept = (conceptId) => {
+    setConceptOverride(null);
+    setShowAllGenders(false);
+    const isWomen = genderModule === 'women';
+    if (conceptId === 'Fútbol') {
+      onSwitchProduct(isWomen ? 'futbol_jersey_f3w_women' : 'futbol_jersey_pro_vneck');
+      onSwitchKitRole?.('field');
+      onToast?.('Concepto Fútbol Pro seleccionado');
+    } else if (conceptId === 'Baloncesto') {
+      onSwitchProduct(isWomen ? 'basketball_b7w_epic_women' : 'basketball_b6_hero');
+      onSwitchKitRole?.('field');
+      onToast?.('Concepto Baloncesto seleccionado');
+    } else if (conceptId === 'Chaquetas') {
+      onSwitchProduct(isWomen ? 'jacket_softshell_601w_women' : 'jacket_softshell_601m_men');
+      onSwitchKitRole?.('field');
+    } else if (conceptId === 'E-Sports') {
+      onSwitchProduct('esports_pro_jersey');
+      onSwitchKitRole?.('field');
+    }
+  };
+
+  const addQuickRosterPlayer = (role = 'Jugador') => {
+    const isKeeper = role === 'Portero';
+    const nextIdx = roster.length;
+    onUpdateRoster([
+      ...roster,
+      {
+        id: `${isKeeper ? 'pk' : 'p'}_${Date.now().toString(36)}`,
+        name: '',
+        number: isKeeper ? '1' : String(roster.length + 1),
+        size: 'L',
+        cut: genderModule === 'women' ? 'WOMEN_FIT' : 'MEN_PRO_SLIM',
+        qty: 1,
+        role: isKeeper ? 'Portero' : 'Jugador',
+        ...(isKeeper ? { gloveSize: '9' } : {}),
+      },
+    ]);
+    onSelectRosterIndex?.(nextIdx);
+    if (isSoccerProduct) {
+      onSwitchKitRole?.(isKeeper ? 'goalkeeper' : 'field');
+    }
+    onToast?.(isKeeper ? 'Portero (Manga Larga) añadido a la lista' : 'Jugador añadido a la lista');
+  };
+
+  const removeQuickRosterPlayer = (origIdx) => {
+    if (roster.length <= 1) return;
+    onUpdateRoster(roster.filter((_, i) => i !== origIdx));
+    onSelectRosterIndex?.(0);
+  };
+
   const genderFilteredProducts = useMemo(
     () =>
       ACTIVE_APPAREL_PRODUCTS.filter((prod) => {
@@ -310,9 +383,9 @@ export default function GuidedStepWizardPanel({
   }, [genderFilteredProducts]);
 
   const step1Products = useMemo(() => {
-    if (sportFilter === 'all') return genderFilteredProducts;
-    return genderFilteredProducts.filter((prod) => prod.sport === sportFilter);
-  }, [genderFilteredProducts, sportFilter]);
+    if (activeConcept === 'all') return genderFilteredProducts;
+    return genderFilteredProducts.filter((prod) => prod.sport === activeConcept);
+  }, [genderFilteredProducts, activeConcept]);
 
   const maxClubDiscountPct = VOLUME_TIERS[VOLUME_TIERS.length - 1]?.discountPct || 35;
   const activeProductMedia = getProductMedia(currentProduct?.id);
@@ -600,6 +673,60 @@ export default function GuidedStepWizardPanel({
     );
   };
 
+  const applyDorsalColor2 = (hex, recordHistory = true) => {
+    if (onUpdateVariableSlotsBatch) {
+      if (isShorts) {
+        onUpdateVariableSlotsBatch(
+          { playerNumberShorts: { fillHex2: hex } },
+          recordHistory
+        );
+      } else {
+        onUpdateVariableSlotsBatch(
+          {
+            playerNumberBack: { fillHex2: hex, inlineHex: hex },
+            playerNameBack: { fillHex2: hex },
+            playerNumberFront: { fillHex2: hex },
+            playerNumberSleeve: { fillHex2: hex },
+          },
+          recordHistory
+        );
+      }
+      return;
+    }
+    const primaryKey = isShorts ? 'playerNumberShorts' : 'playerNumberBack';
+    onUpdateVariableSlot(
+      primaryKey,
+      { ...design.variableSlots?.[primaryKey], fillHex2: hex },
+      recordHistory
+    );
+  };
+
+  const applyDorsalTextEffect = (effectId) => {
+    if (onUpdateVariableSlotsBatch) {
+      const nextPatch = { textEffect: effectId };
+      if (isShorts) {
+        onUpdateVariableSlotsBatch({ playerNumberShorts: nextPatch }, true);
+      } else {
+        onUpdateVariableSlotsBatch(
+          {
+            playerNumberBack: nextPatch,
+            playerNameBack: nextPatch,
+            playerNumberFront: nextPatch,
+            playerNumberSleeve: nextPatch,
+          },
+          true
+        );
+      }
+      return;
+    }
+    const primaryKey = isShorts ? 'playerNumberShorts' : 'playerNumberBack';
+    onUpdateVariableSlot(
+      primaryKey,
+      { ...design.variableSlots?.[primaryKey], textEffect: effectId },
+      true
+    );
+  };
+
   const applyDorsalFont = (family) => {
     if (onUpdateVariableSlotsBatch) {
       if (isShorts) {
@@ -655,13 +782,32 @@ export default function GuidedStepWizardPanel({
     ? design.variableSlots?.playerNumberShorts
     : design.variableSlots?.playerNumberBack || design.variableSlots?.playerNameBack;
   const activeDorsalFillHex = (activeDorsalSlot?.fillHex || '#ffffff').toUpperCase();
+  const activeDorsalFillHex2 = (
+    activeDorsalSlot?.fillHex2 ||
+    activeDorsalSlot?.inlineHex ||
+    design.colorZones?.secondary?.hex ||
+    '#fa5400'
+  ).toUpperCase();
+  const activeDorsalEffect = activeDorsalSlot?.textEffect || 'solid';
   const activeDorsalFont = activeDorsalSlot?.fontFamily || "'Bebas Neue', sans-serif";
+
+  const filteredSportsFonts = useMemo(() => {
+    if (fontCatFilter === 'Todas') return SPORT_FONTS;
+    return SPORT_FONTS.filter((f) => f.category === fontCatFilter);
+  }, [fontCatFilter]);
 
   const handleSubmitQuickText = (e) => {
     e.preventDefault();
     const cleaned = customTextDraft.trim();
     if (!cleaned) return;
-    onAddQuickText(cleaned);
+    onAddQuickText({
+      text: cleaned,
+      fontFamily: activeDorsalFont,
+      textEffect: activeDorsalEffect,
+      fillHex: activeDorsalFillHex,
+      fillHex2: activeDorsalFillHex2,
+      outlineHex: activeDorsalSlot?.outlineHex || computeOwayoAutoContrastHex(activeDorsalFillHex),
+    });
     setCustomTextDraft('');
   };
 
@@ -786,20 +932,117 @@ export default function GuidedStepWizardPanel({
 
       {/* Contenido Exclusivo del Paso Activo */}
       <div className="flex-1 overflow-y-auto p-3 sm:p-3.5 space-y-3">
-        {/* ==================== PASO 1: PRENDA Y JUGADORES ==================== */}
+        {/* ==================== PASO 1: CONCEPTO → CORTE → JUGADORES Y PORTERO → MODELO ==================== */}
         {wizardStep === 1 && (
           <div className="space-y-3">
-            {/* 1A: Filtros compactos (Corte + Deporte en 1 tarjeta limpia) */}
+            {/* 1A: Concepto (Fútbol Protagonista vs Baloncesto + Otras Líneas) */}
             <div className="p-2.5 rounded-2xl arza-glass-card space-y-2">
-              <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Corte anatómico">
+              <div className="flex items-center justify-between px-0.5">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                  1. Elige tu Concepto
+                </span>
+                <span className="text-[10px] font-bold text-[#C24100] bg-orange-50 px-2 py-0.5 rounded-full border border-orange-200">
+                  Fútbol Más Popular
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="Concepto deportivo">
+                <button
+                  type="button"
+                  aria-pressed={activeConcept === 'Fútbol'}
+                  onClick={() => handleSelectConcept('Fútbol')}
+                  className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
+                    activeConcept === 'Fútbol'
+                      ? 'border-2 border-emerald-600 bg-emerald-50/75 shadow-xs'
+                      : 'bg-white/90 text-slate-800 border-slate-200 hover:border-emerald-400'
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <div className="text-xs font-black text-slate-900">⚽ Fútbol Pro</div>
+                    <div className="text-[10px] font-semibold text-emerald-800 truncate">
+                      Campo, Dama y Portero
+                    </div>
+                  </div>
+                  {activeConcept === 'Fútbol' && (
+                    <Check className="w-4 h-4 text-emerald-700 shrink-0" aria-hidden="true" />
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  aria-pressed={activeConcept === 'Baloncesto'}
+                  onClick={() => handleSelectConcept('Baloncesto')}
+                  className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
+                    activeConcept === 'Baloncesto'
+                      ? 'border-2 border-emerald-600 bg-emerald-50/75 shadow-xs'
+                      : 'bg-white/90 text-slate-800 border-slate-200 hover:border-emerald-400'
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <div className="text-xs font-black text-slate-900">🏀 Baloncesto</div>
+                    <div className="text-[10px] font-semibold text-slate-600 truncate">
+                      Caballero y Dama
+                    </div>
+                  </div>
+                  {activeConcept === 'Baloncesto' && (
+                    <Check className="w-4 h-4 text-emerald-700 shrink-0" aria-hidden="true" />
+                  )}
+                </button>
+              </div>
+
+              <div className="flex items-center justify-between gap-1 pt-1 border-t border-slate-200/70">
+                <span className="text-[10px] font-semibold text-slate-500">Otras líneas:</span>
+                <div className="flex flex-wrap items-center gap-1">
+                  {EXTRA_CONCEPT_PILLS.map((sp) => {
+                    const active = activeConcept === sp.id;
+                    const count = sportCounts[sp.id] || 0;
+                    return (
+                      <button
+                        key={sp.id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() =>
+                          sp.id === 'all' ? setConceptOverride('all') : handleSelectConcept(sp.id)
+                        }
+                        className={`px-2 min-h-6 rounded-full text-[10px] font-bold transition-all cursor-pointer border inline-flex items-center gap-1 ${
+                          active
+                            ? 'bg-[#111111] text-white border-[#111111]'
+                            : 'bg-white/80 text-slate-700 border-slate-200 hover:border-slate-400'
+                        }`}
+                      >
+                        <span>{sp.label}</span>
+                        {sp.id === 'all' && <span className="font-mono text-[9px]">({count})</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {/* 1B: Corte Anatómico (Caballero / Dama) */}
+            <div className="p-2.5 rounded-2xl arza-glass-card space-y-1.5">
+              <div className="flex items-center justify-between px-0.5">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                  2. Corte Anatómico
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowAllGenders((v) => !v)}
+                  className="text-[10px] font-bold text-slate-500 hover:text-slate-900 underline cursor-pointer"
+                >
+                  {showAllGenders ? 'Solo corte activo' : 'Ver ambos cortes'}
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="Corte anatómico">
                 <button
                   type="button"
                   aria-pressed={!showAllGenders && genderModule === 'men'}
                   onClick={() => handleToggleGender('men')}
-                  className={`min-h-8 px-2 rounded-xl text-[11px] font-bold border transition-all cursor-pointer flex items-center justify-center ${
+                  className={`min-h-9 px-3 rounded-xl text-xs font-black border transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                     !showAllGenders && genderModule === 'men'
                       ? 'arza-btn-glass-green'
-                      : 'bg-white/85 text-slate-700 border-slate-200 hover:border-slate-300'
+                      : 'bg-white/90 text-slate-700 border-slate-200 hover:border-emerald-400'
                   }`}
                 >
                   <span>♂ Caballero</span>
@@ -808,63 +1051,135 @@ export default function GuidedStepWizardPanel({
                   type="button"
                   aria-pressed={!showAllGenders && genderModule === 'women'}
                   onClick={() => handleToggleGender('women')}
-                  className={`min-h-8 px-2 rounded-xl text-[11px] font-bold border transition-all cursor-pointer flex items-center justify-center ${
+                  className={`min-h-9 px-3 rounded-xl text-xs font-black border transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                     !showAllGenders && genderModule === 'women'
                       ? 'arza-btn-glass-green'
-                      : 'bg-white/85 text-slate-700 border-slate-200 hover:border-slate-300'
+                      : 'bg-white/90 text-slate-700 border-slate-200 hover:border-emerald-400'
                   }`}
                 >
                   <span>♀ Dama</span>
                 </button>
-                <button
-                  type="button"
-                  aria-pressed={showAllGenders}
-                  onClick={() => handleToggleGender('all')}
-                  className={`min-h-8 px-2 rounded-xl text-[11px] font-bold border transition-all cursor-pointer flex items-center justify-center ${
-                    showAllGenders
-                      ? 'arza-btn-glass-green'
-                      : 'bg-white/85 text-slate-700 border-slate-200 hover:border-slate-300'
-                  }`}
-                >
-                  <span>Todos ({ACTIVE_APPAREL_PRODUCTS.length})</span>
-                </button>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-1 pt-1 border-t border-slate-200/70">
-                {SPORT_FILTER_PILLS.map((sp) => {
-                  const active = sportFilter === sp.id;
-                  const count = sportCounts[sp.id] || 0;
-                  return (
-                    <button
-                      key={sp.id}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => setSportFilter(sp.id)}
-                      className={`px-2.5 min-h-7 rounded-full text-[11px] font-bold whitespace-nowrap transition-all cursor-pointer border inline-flex items-center gap-1 ${
-                        active
-                          ? 'bg-[#111111] text-white border-[#111111]'
-                          : 'bg-white/85 text-slate-700 border-slate-200 hover:border-slate-300'
-                      }`}
-                    >
-                      <span>{sp.label}</span>
-                      <span
-                        className={`text-[10px] font-mono ${
-                          active ? 'text-neutral-300' : 'text-slate-400'
-                        }`}
-                      >
-                        ({count})
-                      </span>
-                    </button>
-                  );
-                })}
               </div>
             </div>
 
-            {/* 1B: Selector compacto de prenda */}
+            {/* 1C: Agregar Jugadores y Portero (Manga Larga) */}
+            <div className="p-3 rounded-2xl arza-glass-card border border-emerald-200/90 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="text-xs font-black text-slate-900">
+                    3. {isSoccerProduct ? 'Jugadores y Portero' : 'Lista de Integrantes y Tallas'}
+                  </div>
+                  <div className="text-[10px] font-semibold text-slate-600">
+                    {currentTierLabel} · ${unitPrice.toFixed(2)} USD c/u
+                  </div>
+                </div>
+                <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-950 text-[10px] font-black tabular-nums-pro shrink-0">
+                  {totalUnits} {totalUnits === 1 ? 'prenda' : 'prendas'}
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => addQuickRosterPlayer('Jugador')}
+                  className="flex-1 min-h-8 px-2.5 rounded-xl bg-white hover:bg-emerald-50 border border-slate-300 hover:border-emerald-500 text-slate-900 text-[11px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
+                  <span>+ Jugador</span>
+                </button>
+                {isSoccerProduct && (
+                  <button
+                    type="button"
+                    onClick={() => addQuickRosterPlayer('Portero')}
+                    className="flex-1 min-h-8 px-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-950 text-[11px] font-black inline-flex items-center justify-center gap-1 cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5 text-[#C24100]" aria-hidden="true" />
+                    <span>+ Portero M.L.</span>
+                  </button>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1">
+                {orderedRoster.slice(0, 6).map((item) => (
+                  <span
+                    key={item.row.id || item.origIdx}
+                    className={`inline-flex items-center rounded-lg text-[10px] font-bold border overflow-hidden ${
+                      item.origIdx === activeRosterIndex
+                        ? 'bg-[#111111] text-white border-[#111111]'
+                        : item.isKeeper
+                        ? 'bg-amber-50 text-amber-950 border-amber-300'
+                        : 'bg-white text-slate-700 border-slate-200'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onSelectRosterIndex?.(item.origIdx);
+                        if (isSoccerProduct) {
+                          onSwitchKitRole?.(item.isKeeper ? 'goalkeeper' : 'field');
+                        }
+                      }}
+                      className="px-2 py-0.5 cursor-pointer"
+                    >
+                      {item.displayLabel} · {item.row.size || 'L'}
+                    </button>
+                    {roster.length > 1 && (
+                      <button
+                        type="button"
+                        aria-label={`Quitar ${item.displayLabel}`}
+                        onClick={() => removeQuickRosterPlayer(item.origIdx)}
+                        className="px-1.5 py-0.5 opacity-65 hover:opacity-100 border-l border-current/20 cursor-pointer"
+                      >
+                        ×
+                      </button>
+                    )}
+                  </span>
+                ))}
+                {orderedRoster.length > 6 && (
+                  <span className="text-[10px] font-bold text-slate-500 px-1">
+                    +{orderedRoster.length - 6} más
+                  </span>
+                )}
+              </div>
+
+              {isSoccerProduct && rosterComposition.keeperUnits > 0 && (
+                <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-amber-50/75 border border-amber-200">
+                  <label
+                    htmlFor={glovesToggleId}
+                    className="text-[11px] font-bold text-amber-950 cursor-pointer select-none flex-1"
+                  >
+                    Incluir Guantes 3D de Portero (${GLOVE_PAIR_UNIT_PRICE} USD)
+                  </label>
+                  <input
+                    id={glovesToggleId}
+                    type="checkbox"
+                    checked={includeGloves}
+                    onChange={(e) => onToggleIncludeGloves?.(e.target.checked)}
+                    className="w-4 h-4 accent-[#fa5400] cursor-pointer shrink-0"
+                  />
+                </div>
+              )}
+
+              <button
+                type="button"
+                id="btn-open-roster-modal"
+                onClick={onOpenRosterModal}
+                className="w-full min-h-9 px-3 rounded-xl arza-pill-glass-green text-[11px] font-black inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <Users className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>
+                  {isSoccerProduct
+                    ? 'Editar Lista, Nombres, Tallas y Portero →'
+                    : 'Editar Nombres, Números y Tallas →'}
+                </span>
+              </button>
+            </div>
+
+            {/* 1D: Elegir Modelo de Prenda (filtrado al concepto y corte seleccionados) */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between px-0.5">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
-                  Prenda ({step1Products.length})
+                  4. Modelo de Prenda ({step1Products.length})
                 </span>
                 <span className="text-[10px] font-mono text-emerald-700 font-bold truncate max-w-[190px]">
                   {currentProduct?.shortName} · ${activeClubMinPrice.toFixed(2)}+
@@ -923,99 +1238,6 @@ export default function GuidedStepWizardPanel({
                   );
                 })}
               </div>
-            </div>
-
-            {/* 1C: Tarjeta minimalista lanzadora de Ventana Dedicada de Lista de Jugadores y Portero */}
-            <div className="p-3 rounded-2xl arza-glass-card border border-emerald-200/90 space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="text-xs font-black text-slate-900">
-                    {isSoccerProduct ? 'Lista de Jugadores y Portero' : 'Lista de Integrantes y Tallas'}
-                  </div>
-                  <div className="text-[10px] font-semibold text-slate-600">
-                    {currentTierLabel} · ${unitPrice.toFixed(2)} USD c/u
-                  </div>
-                </div>
-                <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-950 text-[10px] font-black tabular-nums-pro shrink-0">
-                  {totalUnits} {totalUnits === 1 ? 'prenda' : 'prendas'}
-                </span>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-1">
-                {orderedRoster.slice(0, 6).map((item) => (
-                  <button
-                    key={item.row.id || item.origIdx}
-                    type="button"
-                    onClick={() => {
-                      onSelectRosterIndex?.(item.origIdx);
-                      if (isSoccerProduct) {
-                        onSwitchKitRole?.(item.isKeeper ? 'goalkeeper' : 'field');
-                      }
-                    }}
-                    className={`px-2 py-0.5 rounded-lg text-[10px] font-bold border cursor-pointer transition-colors ${
-                      item.origIdx === activeRosterIndex
-                        ? 'bg-[#111111] text-white border-[#111111]'
-                        : item.isKeeper
-                        ? 'bg-amber-50 text-amber-950 border-amber-300 hover:bg-amber-100'
-                        : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-400'
-                    }`}
-                  >
-                    {item.displayLabel} · {item.row.size || 'L'}
-                  </button>
-                ))}
-                {orderedRoster.length > 6 && (
-                  <span className="text-[10px] font-bold text-slate-500 px-1">
-                    +{orderedRoster.length - 6} más
-                  </span>
-                )}
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-1.5 text-[10px] text-slate-600 px-0.5">
-                <span>
-                  {isSoccerProduct
-                    ? `${rosterComposition.playerUnits} Jugadores · ${
-                        rosterComposition.keeperUnits > 0
-                          ? `${rosterComposition.keeperUnits} Portero Manga Larga`
-                          : 'Sin portero agregado'
-                      }${rosterComposition.glovePairs > 0 ? ` · +${rosterComposition.glovePairs} Guantes 3D` : ''}`
-                    : `${totalUnits} Piezas (${rosterSizeSummary || 'L'})`}
-                </span>
-                <strong className="text-slate-900 tabular-nums-pro">
-                  ${displayGrandTotal.toFixed(2)} USD
-                </strong>
-              </div>
-
-              {isSoccerProduct && rosterComposition.keeperUnits > 0 && (
-                <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-amber-50/75 border border-amber-200">
-                  <label
-                    htmlFor={glovesToggleId}
-                    className="text-[11px] font-bold text-amber-950 cursor-pointer select-none flex-1"
-                  >
-                    Incluir Guantes 3D de Portero (${GLOVE_PAIR_UNIT_PRICE} USD)
-                  </label>
-                  <input
-                    id={glovesToggleId}
-                    type="checkbox"
-                    checked={includeGloves}
-                    onChange={(e) => onToggleIncludeGloves?.(e.target.checked)}
-                    className="w-4 h-4 accent-[#fa5400] cursor-pointer shrink-0"
-                  />
-                </div>
-              )}
-
-              <button
-                type="button"
-                id="btn-open-roster-modal"
-                onClick={onOpenRosterModal}
-                className="w-full min-h-10 px-3 rounded-xl arza-btn-glass-green text-xs font-black inline-flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <Users className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>
-                  {isSoccerProduct
-                    ? 'Abrir Lista de Jugadores y Portero'
-                    : 'Abrir Lista de Nombres y Tallas'}
-                </span>
-              </button>
             </div>
           </div>
         )}
@@ -1266,41 +1488,34 @@ export default function GuidedStepWizardPanel({
                   </div>
                 )}
 
-                {/* 2C: Textura de Tela y Trama (colapsado por defecto para vista limpia) */}
-                <details className="rounded-2xl arza-glass-card p-3 group">
-                  <summary className="cursor-pointer list-none flex items-center justify-between gap-2 text-xs font-black text-slate-900">
-                    <span className="inline-flex items-center gap-1.5">
+                {/* 2C: Selección directa de Tela Deportiva (4 opciones visibles dentro del personalizador) */}
+                <div className="p-2.5 rounded-2xl arza-glass-card space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-black text-slate-900">
                       <Layers className="w-4 h-4 text-emerald-700" aria-hidden="true" />
-                      <span>Tipo de tela y acabado (opcional)</span>
+                      <span>3. Tipo de Tela ({visibleFabricWeaves.length})</span>
                     </span>
-                    <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                      <span>
-                        {ACTIVE_FABRIC_WEAVES.find(
-                          (w) =>
-                            w.id ===
-                            (design.fabricWeaveId ||
-                              currentProduct?.defaultFabricId ||
-                              'ts_tex_football')
-                        )?.shortName || 'ProMesh'}
-                      </span>
-                      <ChevronRight
-                        className="w-3.5 h-3.5 text-slate-500 transition-transform group-open:rotate-90"
-                        aria-hidden="true"
-                      />
+                    <span className="text-[10px] font-mono font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                      {visibleFabricWeaves.find(
+                        (w) =>
+                          w.id ===
+                          (design.fabricWeaveId ||
+                            currentProduct?.defaultFabricId ||
+                            'ts_tex_football')
+                      )?.shortName || 'ProMesh'}
                     </span>
-                  </summary>
+                  </div>
 
-                  <div className="mt-3 pt-2.5 border-t border-slate-200/70 space-y-3">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      {ACTIVE_FABRIC_WEAVES.map((w, idx) => {
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                      {visibleFabricWeaves.map((w, idx) => {
                         const isWeaveSel =
                           (design.fabricWeaveId ||
                             currentProduct?.defaultFabricId ||
                             'ts_tex_football') === w.id;
                         const swatchBg = design.colorZones?.primary?.hex || '#1e293b';
                         const spanFullOnLastOdd =
-                          idx === ACTIVE_FABRIC_WEAVES.length - 1 &&
-                          ACTIVE_FABRIC_WEAVES.length % 2 === 1;
+                          idx === visibleFabricWeaves.length - 1 &&
+                          visibleFabricWeaves.length % 2 === 1;
                         return (
                           <button
                             key={w.id}
@@ -1343,77 +1558,85 @@ export default function GuidedStepWizardPanel({
                       })}
                     </div>
 
-                    <div className="pt-2.5 border-t border-slate-200/70 space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-bold text-slate-800">
-                          Trama geométrica sublimada
-                        </span>
-                        {design.surfacePatternId && design.surfacePatternId !== 'none' && (
-                          <span className="text-[10px] font-mono font-bold text-emerald-700">
-                            {Math.round((design.surfacePatternOpacity ?? 0.16) * 100)}%
+                    <details className="pt-2 border-t border-slate-200/70 group">
+                      <summary className="cursor-pointer list-none flex items-center justify-between text-[11px] font-bold text-slate-700">
+                        <span>Trama geométrica y malla lateral (opcional)</span>
+                        <ChevronRight
+                          className="w-3.5 h-3.5 text-slate-500 transition-transform group-open:rotate-90"
+                          aria-hidden="true"
+                        />
+                      </summary>
+                      <div className="mt-2 space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-bold text-slate-800">
+                            Trama geométrica sublimada
                           </span>
+                          {design.surfacePatternId && design.surfacePatternId !== 'none' && (
+                            <span className="text-[10px] font-mono font-bold text-emerald-700">
+                              {Math.round((design.surfacePatternOpacity ?? 0.16) * 100)}%
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="grid grid-cols-3 gap-1.5">
+                          {ZONE_SURFACE_PATTERNS.map((pat) => (
+                            <button
+                              key={pat.id}
+                              type="button"
+                              aria-pressed={(design.surfacePatternId || 'none') === pat.id}
+                              onClick={() => {
+                                onCommitDesign({ ...design, surfacePatternId: pat.id }, true);
+                                onToast?.(`Trama ${pat.name} aplicada`);
+                              }}
+                              className={`px-2 py-1.5 rounded-xl text-[11px] font-bold border truncate cursor-pointer transition-colors ${
+                                (design.surfacePatternId || 'none') === pat.id
+                                  ? 'arza-btn-glass-green'
+                                  : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-300'
+                              }`}
+                            >
+                              {pat.name}
+                            </button>
+                          ))}
+                        </div>
+
+                        {design.surfacePatternId && design.surfacePatternId !== 'none' && (
+                          <input
+                            type="range"
+                            min="5"
+                            max="55"
+                            aria-label="Intensidad de trama sublimada"
+                            value={Math.round((design.surfacePatternOpacity ?? 0.16) * 100)}
+                            style={wizardRangeVars(
+                              Math.round((design.surfacePatternOpacity ?? 0.16) * 100),
+                              5,
+                              55
+                            )}
+                            onChange={(e) =>
+                              onCommitDesign(
+                                { ...design, surfacePatternOpacity: Number(e.target.value) / 100 },
+                                false
+                              )
+                            }
+                            className="studio-range w-full"
+                          />
+                        )}
+
+                        {!isShorts && !isJacket && (
+                          <label className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/70 text-xs font-bold text-slate-800 cursor-pointer">
+                            <span>Inserciones de Malla Mesh Lateral</span>
+                            <input
+                              type="checkbox"
+                              {...{ switch: '' }}
+                              checked={Boolean(design.hasMeshPanels)}
+                              onChange={(e) => {
+                                onCommitDesign({ ...design, hasMeshPanels: e.target.checked }, true);
+                              }}
+                            />
+                          </label>
                         )}
                       </div>
-
-                      <div className="grid grid-cols-3 gap-1.5">
-                        {ZONE_SURFACE_PATTERNS.map((pat) => (
-                          <button
-                            key={pat.id}
-                            type="button"
-                            aria-pressed={(design.surfacePatternId || 'none') === pat.id}
-                            onClick={() => {
-                              onCommitDesign({ ...design, surfacePatternId: pat.id }, true);
-                              onToast?.(`Trama ${pat.name} aplicada`);
-                            }}
-                            className={`px-2 py-1.5 rounded-xl text-[11px] font-bold border truncate cursor-pointer transition-colors ${
-                              (design.surfacePatternId || 'none') === pat.id
-                                ? 'arza-btn-glass-green'
-                                : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-300'
-                            }`}
-                          >
-                            {pat.name}
-                          </button>
-                        ))}
-                      </div>
-
-                      {design.surfacePatternId && design.surfacePatternId !== 'none' && (
-                        <input
-                          type="range"
-                          min="5"
-                          max="55"
-                          aria-label="Intensidad de trama sublimada"
-                          value={Math.round((design.surfacePatternOpacity ?? 0.16) * 100)}
-                          style={wizardRangeVars(
-                            Math.round((design.surfacePatternOpacity ?? 0.16) * 100),
-                            5,
-                            55
-                          )}
-                          onChange={(e) =>
-                            onCommitDesign(
-                              { ...design, surfacePatternOpacity: Number(e.target.value) / 100 },
-                              false
-                            )
-                          }
-                          className="studio-range w-full"
-                        />
-                      )}
-
-                      {!isShorts && !isJacket && (
-                        <label className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/70 text-xs font-bold text-slate-800 cursor-pointer">
-                          <span>Inserciones de Malla Mesh Lateral</span>
-                          <input
-                            type="checkbox"
-                            {...{ switch: '' }}
-                            checked={Boolean(design.hasMeshPanels)}
-                            onChange={(e) => {
-                              onCommitDesign({ ...design, hasMeshPanels: e.target.checked }, true);
-                            }}
-                          />
-                        </label>
-                      )}
-                    </div>
+                    </details>
                   </div>
-                </details>
               </>
             )}
           </div>
@@ -1434,7 +1657,7 @@ export default function GuidedStepWizardPanel({
                   1 toque
                 </span>
               </div>
-              <div className="grid grid-cols-2 gap-1.5 max-h-[132px] overflow-y-auto pr-0.5">
+              <div className="grid grid-cols-2 gap-1.5 max-h-[104px] overflow-y-auto pr-0.5">
                 {COLOR_HARMONY_SUGGESTIONS.map((h) => {
                   const pHex = h.zones?.primary?.hex || '#111111';
                   const sHex = h.zones?.secondary?.hex || '#fa5400';
@@ -1539,8 +1762,8 @@ export default function GuidedStepWizardPanel({
                 })}
               </div>
 
-              <div className="pt-2 border-t border-slate-200/70 space-y-2.5">
-                <div className="grid grid-cols-8 gap-1.5">
+              <div className="pt-2 border-t border-slate-200/70 space-y-2">
+                <div className="grid grid-cols-8 gap-1">
                   {essentialColors.map((c) => {
                     const isCur =
                       activeZoneColorObj?.hex?.toUpperCase() === c.hex.toUpperCase();
@@ -1580,33 +1803,22 @@ export default function GuidedStepWizardPanel({
                   })}
                 </div>
 
-                <div className="pt-2 flex items-center justify-between gap-2 border-t border-slate-200/70">
-                  <div className="min-w-0">
-                    <label htmlFor={customColorId} className="text-xs font-bold text-slate-800 block">
-                      Tono exacto de tu club
-                    </label>
-                    <span className="text-[11px] font-medium text-slate-500 block truncate">
-                      {activeZoneColorObj?.name || 'Color personalizado'}
-                    </span>
-                  </div>
-                  <input
-                    id={customColorId}
-                    type="color"
-                    value={activeZoneColorObj?.hex || '#fa5400'}
-                    onChange={(e) =>
-                      updateActiveColorZoneUnified(
-                        safeActiveColorZone,
-                        {
-                          hex: e.target.value,
-                          name: 'Personalizado',
-                          code: e.target.value.toUpperCase(),
-                        },
-                        false
-                      )
-                    }
-                    className="w-10 h-8 rounded-lg border border-slate-300 cursor-pointer bg-white shrink-0"
-                  />
-                </div>
+                <StepColorHslPicker
+                  inputId={customColorId}
+                  valueHex={activeZoneColorObj?.hex || '#fa5400'}
+                  colorName={activeZoneColorObj?.name || activeZoneColorObj?.code || 'Color personalizado'}
+                  onChangeHex={(hex, hslLabel) =>
+                    updateActiveColorZoneUnified(
+                      safeActiveColorZone,
+                      {
+                        hex,
+                        name: hslLabel || 'Personalizado',
+                        code: hex,
+                      },
+                      false
+                    )
+                  }
+                />
 
                 {isEditingGloves && goalkeeperDesign && (
                   <button
@@ -1704,82 +1916,144 @@ export default function GuidedStepWizardPanel({
               </div>
 
               {logoDecals.length > 0 && (
-                <div className="space-y-1.5 max-h-44 overflow-y-auto pr-0.5">
-                  {logoDecals.map((ld) => (
-                    <div
-                      key={ld.id}
-                      className="p-2 rounded-xl bg-white/90 border border-slate-200 space-y-1.5"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold text-slate-900 truncate">
-                          {ld.label || 'Escudo en prenda'}
-                        </span>
-                        <div className="flex items-center gap-1 shrink-0">
-                          <button
-                            type="button"
-                            aria-label={`Reducir tamaño de ${ld.label}`}
-                            onClick={() =>
-                              onUpdateDecal(
-                                ld.id,
-                                { scale: Math.max(0.4, +((ld.scale ?? 1) - 0.15).toFixed(2)) },
-                                true
-                              )
-                            }
-                            className="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold cursor-pointer"
-                          >
-                            −
-                          </button>
-                          <button
-                            type="button"
-                            aria-label={`Aumentar tamaño de ${ld.label}`}
-                            onClick={() =>
-                              onUpdateDecal(
-                                ld.id,
-                                { scale: Math.min(2.4, +((ld.scale ?? 1) + 0.15).toFixed(2)) },
-                                true
-                              )
-                            }
-                            className="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold cursor-pointer"
-                          >
-                            +
-                          </button>
-                          <button
-                            type="button"
-                            aria-label={`Eliminar ${ld.label}`}
-                            onClick={() => onDeleteDecal(ld.id)}
-                            className="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                          </button>
+                <div className="space-y-1.5 max-h-56 overflow-y-auto pr-0.5">
+                  {logoDecals.map((ld) => {
+                    const art = ld.artworkId ? artworkRegistry?.[ld.artworkId] : null;
+                    const isRasterUpload = ld.type === 'UPLOADED_RASTER' || (!ld.isVector && Boolean(ld.artworkId));
+                    return (
+                      <div
+                        key={ld.id}
+                        className="p-2 rounded-xl bg-white/95 border border-slate-200 space-y-1.5"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            {art?.previewUrl && (
+                              <img
+                                src={art.previewUrl}
+                                alt={ld.label || 'Logo'}
+                                className="w-7 h-7 rounded-md object-contain bg-slate-100 border border-slate-200 shrink-0"
+                              />
+                            )}
+                            <span className="text-xs font-bold text-slate-900 truncate">
+                              {ld.label || 'Escudo en prenda'}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              type="button"
+                              aria-label={`Reducir tamaño de ${ld.label}`}
+                              onClick={() =>
+                                onUpdateDecal(
+                                  ld.id,
+                                  { scale: Math.max(0.4, +((ld.scale ?? 1) - 0.15).toFixed(2)) },
+                                  true
+                                )
+                              }
+                              className="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold cursor-pointer"
+                            >
+                              −
+                            </button>
+                            <button
+                              type="button"
+                              aria-label={`Aumentar tamaño de ${ld.label}`}
+                              onClick={() =>
+                                onUpdateDecal(
+                                  ld.id,
+                                  { scale: Math.min(2.4, +((ld.scale ?? 1) + 0.15).toFixed(2)) },
+                                  true
+                                )
+                              }
+                              className="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold cursor-pointer"
+                            >
+                              +
+                            </button>
+                            <button
+                              type="button"
+                              aria-label={`Eliminar ${ld.label}`}
+                              onClick={() => onDeleteDecal(ld.id)}
+                              className="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                            </button>
+                          </div>
                         </div>
-                      </div>
 
-                      {!isAccessory && (
-                        <div className="flex flex-wrap gap-1">
-                          {spotOptions.map((spot) => {
-                            const activeSpot = isSpotActiveForDecal(ld, spot.id);
-                            return (
-                              <button
-                                key={spot.id}
-                                type="button"
-                                aria-pressed={activeSpot}
-                                onClick={() => placeDecalPresetSpot(ld, spot.id)}
-                                className={`px-2 py-0.5 rounded-lg text-[10px] font-bold cursor-pointer transition-colors ${
-                                  activeSpot
-                                    ? 'bg-emerald-700 text-white'
-                                    : 'bg-slate-100 hover:bg-emerald-100 text-slate-700 hover:text-emerald-900'
-                                }`}
-                              >
-                                {spot.label}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
-                  ))}
+                        {isRasterUpload && (
+                          <div className="p-2 rounded-lg bg-slate-50 border border-slate-200/80 space-y-1.5">
+                            <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-800 cursor-pointer">
+                              <span className="inline-flex items-center gap-1.5">
+                                <Wand2 className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
+                                <span>Quitar fondo blanco editorial (JPG/PNG)</span>
+                              </span>
+                              <input
+                                type="checkbox"
+                                checked={Boolean(ld.removeWhiteBg)}
+                                onChange={(e) =>
+                                  onUpdateDecal(ld.id, { removeWhiteBg: e.target.checked }, true)
+                                }
+                                className="w-4 h-4 accent-emerald-700 cursor-pointer shrink-0"
+                              />
+                            </label>
+                            {ld.removeWhiteBg && (
+                              <label className="flex items-center gap-2 text-[10px] font-semibold text-slate-600">
+                                <span className="shrink-0">Tolerancia borde</span>
+                                <input
+                                  type="range"
+                                  min="190"
+                                  max="252"
+                                  value={ld.whiteThreshold ?? 234}
+                                  onChange={(e) =>
+                                    onUpdateDecal(
+                                      ld.id,
+                                      { whiteThreshold: Number(e.target.value) },
+                                      false
+                                    )
+                                  }
+                                  className="flex-1 accent-emerald-700 cursor-pointer"
+                                />
+                                <span className="font-mono w-7 text-right">{ld.whiteThreshold ?? 234}</span>
+                              </label>
+                            )}
+                          </div>
+                        )}
+
+                        {!isAccessory && (
+                          <div className="flex flex-wrap gap-1">
+                            {spotOptions.map((spot) => {
+                              const activeSpot = isSpotActiveForDecal(ld, spot.id);
+                              return (
+                                <button
+                                  key={spot.id}
+                                  type="button"
+                                  aria-pressed={activeSpot}
+                                  onClick={() => placeDecalPresetSpot(ld, spot.id)}
+                                  className={`px-2 py-0.5 rounded-lg text-[10px] font-bold cursor-pointer transition-colors ${
+                                    activeSpot
+                                      ? 'bg-emerald-700 text-white'
+                                      : 'bg-slate-100 hover:bg-emerald-100 text-slate-700 hover:text-emerald-900'
+                                  }`}
+                                >
+                                  {spot.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               )}
+
+              <CrestStudioGeneratorCard
+                primaryHex={design.colorZones?.primary?.hex || '#111111'}
+                secondaryHex={design.colorZones?.secondary?.hex || '#fa5400'}
+                accentHex={design.colorZones?.accents?.hex || '#ffffff'}
+                onApplyGeneratedCrestFile={(svgFile, label) => {
+                  onFilesSelected([svgFile]);
+                  onToast?.(`${label} generado sin fondo y aplicado al diseño`);
+                }}
+              />
 
               <details className="rounded-xl bg-white/70 border border-slate-200 p-2 group">
                 <summary className="cursor-pointer list-none flex items-center justify-between text-[11px] font-bold text-slate-700">
@@ -2050,7 +2324,7 @@ export default function GuidedStepWizardPanel({
                   <input
                     id={dorsalColorId}
                     type="color"
-                    aria-label="Color exacto de dorsal"
+                    aria-label="Color principal de dorsal"
                     value={activeDorsalSlot?.fillHex || '#ffffff'}
                     onChange={(e) => applyDorsalColor(e.target.value, false)}
                     className="w-7 h-6 rounded-md border border-slate-300 cursor-pointer bg-white shrink-0"
@@ -2058,110 +2332,209 @@ export default function GuidedStepWizardPanel({
                 </div>
               </div>
 
-              {/* Opciones de tipografía y texto adicional en desplegable discreto */}
-              <details className="rounded-xl bg-white/75 border border-slate-200 p-2 group">
-                <summary className="cursor-pointer list-none flex items-center justify-between gap-2 text-[11px] font-bold text-slate-800">
-                  <span>Estilo de letra y texto adicional (opcional)</span>
-                  <ChevronRight
-                    className="w-3.5 h-3.5 text-slate-500 transition-transform group-open:rotate-90"
-                    aria-hidden="true"
-                  />
-                </summary>
+              {/* Efectos de Doble Color y Degradado + Lista Completa de 24 Tipografías */}
+              <div className="p-2.5 rounded-xl bg-white/85 border border-slate-200 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-black text-slate-900 inline-flex items-center gap-1">
+                    <Sparkles className="w-3.5 h-3.5 text-[#fa5400]" aria-hidden="true" />
+                    <span>Efecto Doble Color y Degradado</span>
+                  </span>
+                </div>
 
-                <div className="mt-2 pt-2 border-t border-slate-200/70 space-y-2.5">
-                  {!isShorts && (
-                    <div className="flex flex-wrap items-center gap-1">
-                      {[
-                        { key: 'playerNameBack', label: 'Nombre espalda', cam: 'back' },
-                        { key: 'playerNumberBack', label: 'Nº espalda', cam: 'back' },
-                        { key: 'playerNumberFront', label: 'Nº pecho', cam: 'front' },
-                        ...(hasSleeves
-                          ? [{ key: 'playerNumberSleeve', label: 'Nº manga', cam: 'right_sleeve' }]
-                          : []),
-                      ]
-                        .filter((item) => Boolean(design.variableSlots?.[item.key]))
-                        .map((item) => {
-                          const enabled = Boolean(design.variableSlots?.[item.key]?.enabled);
-                          return (
-                            <button
-                              key={item.key}
-                              type="button"
-                              aria-pressed={enabled}
-                              onClick={() => {
-                                onUpdateVariableSlot(
-                                  item.key,
-                                  { ...design.variableSlots[item.key], enabled: !enabled },
-                                  true
-                                );
-                                if (!enabled && !isAccessory) {
-                                  onCameraFocus?.(item.cam);
-                                }
-                              }}
-                              className={`px-2 py-1 rounded-lg text-[10px] font-bold border inline-flex items-center gap-1 cursor-pointer transition-colors ${
-                                enabled
-                                  ? 'bg-emerald-50 text-emerald-900 border-emerald-400'
-                                  : 'bg-white text-slate-500 border-slate-200 hover:text-slate-800'
-                              }`}
-                            >
-                              {enabled && <Check className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />}
-                              <span>{item.label}</span>
-                            </button>
-                          );
-                        })}
-                    </div>
-                  )}
+                <div className="flex flex-wrap gap-1">
+                  {TEXT_EFFECT_PRESETS.map((ef) => {
+                    const isActive = activeDorsalEffect === ef.id;
+                    return (
+                      <button
+                        key={ef.id}
+                        type="button"
+                        title={ef.desc}
+                        aria-pressed={isActive}
+                        onClick={() => {
+                          applyDorsalTextEffect(ef.id);
+                          onToast?.(`Efecto ${ef.label} aplicado a nombre y número`);
+                        }}
+                        className={`px-2 py-1 rounded-lg text-[10px] font-bold border cursor-pointer transition-all ${
+                          isActive
+                            ? 'bg-[#111111] text-white border-[#111111]'
+                            : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-400'
+                        }`}
+                      >
+                        {ef.label}
+                      </button>
+                    );
+                  })}
+                </div>
 
-                  <div>
-                    <span className="text-[11px] font-bold text-slate-700 block mb-1">
-                      Tipografía deportiva ({SPORT_FONTS.length})
-                    </span>
-                    <div className="grid grid-cols-3 gap-1.5 max-h-[82px] overflow-y-auto pr-0.5">
-                      {SPORT_FONTS.map((f) => {
-                        const isFontSel = activeDorsalFont === f.family;
+                {activeDorsalEffect !== 'solid' && (
+                  <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-200/70">
+                    <label htmlFor={dorsalColor2Id} className="text-[11px] font-bold text-slate-700">
+                      Color 2 (Bicolor / Degradado)
+                    </label>
+                    <div className="flex items-center gap-1.5">
+                      {['#fa5400', '#facc15', '#111111', '#059669', '#0033a0', '#ffffff'].map((c2) => {
+                        const active2 = activeDorsalFillHex2 === c2.toUpperCase();
+                        const darkCheck = computeOwayoAutoContrastHex(c2) === '#101820';
                         return (
                           <button
-                            key={f.id}
+                            key={c2}
                             type="button"
-                            aria-pressed={isFontSel}
-                            style={{ fontFamily: f.family }}
-                            onClick={() => applyDorsalFont(f.family)}
-                            className={`py-1.5 px-1.5 rounded-xl text-xs font-black border truncate cursor-pointer ${
-                              isFontSel
-                                ? 'arza-btn-glass-green'
-                                : 'bg-white text-slate-900 border-slate-200 hover:border-emerald-300'
+                            aria-label={`Segundo color dorsal ${c2}`}
+                            aria-pressed={active2}
+                            onClick={() => applyDorsalColor2(c2, true)}
+                            className={`w-5 h-5 rounded-md border-2 cursor-pointer flex items-center justify-center ${
+                              active2 ? 'border-emerald-700 scale-110' : 'border-slate-300'
                             }`}
+                            style={{ backgroundColor: c2 }}
                           >
-                            {f.name}
+                            {active2 && (
+                              <Check
+                                className={`w-2.5 h-2.5 ${darkCheck ? 'text-slate-900' : 'text-white'}`}
+                                aria-hidden="true"
+                              />
+                            )}
                           </button>
                         );
                       })}
+                      <input
+                        id={dorsalColor2Id}
+                        type="color"
+                        aria-label="Segundo color exacto de dorsal o degradado"
+                        value={activeDorsalFillHex2 || '#fa5400'}
+                        onChange={(e) => applyDorsalColor2(e.target.value, false)}
+                        className="w-7 h-6 rounded-md border border-slate-300 cursor-pointer bg-white shrink-0"
+                      />
                     </div>
                   </div>
+                )}
 
-                  <form onSubmit={handleSubmitQuickText} className="pt-2 border-t border-slate-200/70 space-y-1.5">
-                    <label htmlFor={customTextInputId} className="text-[11px] font-bold text-slate-700 block">
-                      {isShorts ? 'Añadir texto o sponsor al short' : 'Añadir texto o sponsor al pecho'}
-                    </label>
-                    <div className="flex items-center gap-1.5">
-                      <input
-                        id={customTextInputId}
-                        type="text"
-                        value={customTextDraft}
-                        onChange={(e) => setCustomTextDraft(e.target.value)}
-                        placeholder="Ej: GRUPO ZAVA o TU CLUB"
-                        className="flex-1 px-3 min-h-9 rounded-xl bg-white border border-slate-300 text-xs font-bold text-slate-900"
-                      />
+                {!isShorts && (
+                  <div className="flex flex-wrap items-center gap-1 pt-1.5 border-t border-slate-200/70">
+                    {[
+                      { key: 'playerNameBack', label: 'Nombre espalda', cam: 'back' },
+                      { key: 'playerNumberBack', label: 'Nº espalda', cam: 'back' },
+                      { key: 'playerNumberFront', label: 'Nº pecho', cam: 'front' },
+                      ...(hasSleeves
+                        ? [{ key: 'playerNumberSleeve', label: 'Nº manga', cam: 'right_sleeve' }]
+                        : []),
+                    ]
+                      .filter((item) => Boolean(design.variableSlots?.[item.key]))
+                      .map((item) => {
+                        const enabled = Boolean(design.variableSlots?.[item.key]?.enabled);
+                        return (
+                          <button
+                            key={item.key}
+                            type="button"
+                            aria-pressed={enabled}
+                            onClick={() => {
+                              onUpdateVariableSlot(
+                                item.key,
+                                { ...design.variableSlots[item.key], enabled: !enabled },
+                                true
+                              );
+                              if (!enabled && !isAccessory) {
+                                onCameraFocus?.(item.cam);
+                              }
+                            }}
+                            className={`px-2 py-1 rounded-lg text-[10px] font-bold border inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                              enabled
+                                ? 'bg-emerald-50 text-emerald-900 border-emerald-400'
+                                : 'bg-white text-slate-500 border-slate-200 hover:text-slate-800'
+                            }`}
+                          >
+                            {enabled && <Check className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />}
+                            <span>{item.label}</span>
+                          </button>
+                        );
+                      })}
+                  </div>
+                )}
+
+                <div className="pt-1.5 border-t border-slate-200/70 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold text-slate-700">
+                      Tipografías ({filteredSportsFonts.length} / {SPORT_FONTS.length})
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap gap-1">
+                    {FONT_CATEGORY_PILLS.map((cat) => (
                       <button
-                        type="submit"
-                        className="px-3 min-h-9 rounded-xl arza-pill-glass-green text-xs font-bold inline-flex items-center gap-1 cursor-pointer shrink-0"
+                        key={cat}
+                        type="button"
+                        aria-pressed={fontCatFilter === cat}
+                        onClick={() => setFontCatFilter(cat)}
+                        className={`px-2 py-0.5 rounded-full text-[9px] font-bold border cursor-pointer ${
+                          fontCatFilter === cat
+                            ? 'bg-emerald-700 text-white border-emerald-700'
+                            : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-slate-400'
+                        }`}
                       >
-                        <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>Añadir</span>
+                        {cat}
                       </button>
-                    </div>
-                  </form>
+                    ))}
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-[150px] overflow-y-auto pr-0.5">
+                    {filteredSportsFonts.map((f) => {
+                      const isFontSel = activeDorsalFont === f.family;
+                      return (
+                        <button
+                          key={f.id}
+                          type="button"
+                          aria-pressed={isFontSel}
+                          onClick={() => {
+                            applyDorsalFont(f.family);
+                            onToast?.(`Tipografía ${f.name} aplicada`);
+                          }}
+                          className={`p-1.5 rounded-xl text-left border cursor-pointer transition-all ${
+                            isFontSel
+                              ? 'arza-btn-glass-green'
+                              : 'bg-white text-slate-900 border-slate-200 hover:border-emerald-400'
+                          }`}
+                        >
+                          <div
+                            className="text-sm font-black tracking-wide leading-none truncate"
+                            style={{ fontFamily: f.family }}
+                          >
+                            10 ARZA
+                          </div>
+                          <div
+                            className={`text-[9px] truncate mt-1 ${
+                              isFontSel ? 'text-emerald-100' : 'text-slate-500'
+                            }`}
+                          >
+                            {f.name}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-              </details>
+
+                <form onSubmit={handleSubmitQuickText} className="pt-2 border-t border-slate-200/70 space-y-1.5">
+                  <label htmlFor={customTextInputId} className="text-[11px] font-bold text-slate-700 block">
+                    {isShorts ? 'Añadir texto libre o sponsor al short' : 'Añadir texto libre, lema o sponsor'}
+                  </label>
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      id={customTextInputId}
+                      type="text"
+                      value={customTextDraft}
+                      onChange={(e) => setCustomTextDraft(e.target.value)}
+                      placeholder="Ej: CLUB TIGRES o TU SPONSOR"
+                      className="flex-1 px-3 min-h-9 rounded-xl bg-white border border-slate-300 text-xs font-bold text-slate-900"
+                    />
+                    <button
+                      type="submit"
+                      className="px-3 min-h-9 rounded-xl arza-pill-glass-green text-xs font-bold inline-flex items-center gap-1 cursor-pointer shrink-0"
+                    >
+                      <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Añadir</span>
+                    </button>
+                  </div>
+                </form>
+              </div>
 
               {textDecals.length > 0 && (
                 <div className="space-y-1.5">
@@ -2445,7 +2818,7 @@ export default function GuidedStepWizardPanel({
                   {isBack
                     ? `¿Seguro que quieres volver al Paso ${pendingStepConfirm.targetStep}?`
                     : wizardStep === 1
-                    ? '¿Confirmas tu prenda y lista de jugadores?'
+                    ? '¿Estás seguro de continuar con este modelo?'
                     : wizardStep === 2
                     ? '¿Estás seguro de avanzar con este diseño?'
                     : '¿Confirmas los colores de tu uniforme?'}
@@ -2453,6 +2826,8 @@ export default function GuidedStepWizardPanel({
                 <p className="text-xs text-slate-600 leading-relaxed">
                   {isBack
                     ? `Tus cambios actuales se mantendrán guardados. Puedes regresar a «${targetMeta.shortLabel}» para modificarlos o quedarte aquí.`
+                    : wizardStep === 1
+                    ? `Confirma si ya te quedas definitivamente con «${currentProduct?.name || currentProduct?.shortName}» (${activeProductMedia.fitLabel}) o si deseas cambiar de modelo antes de seguir.`
                     : `Revisa cómo luce tu diseño en el visor 3D. Si todo se ve correcto, autoriza el cambio a «${targetMeta.shortLabel}».`}
                 </p>
               </div>
@@ -2525,7 +2900,7 @@ export default function GuidedStepWizardPanel({
                   onClick={() => setPendingStepConfirm(null)}
                   className="flex-1 min-h-11 px-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs font-bold cursor-pointer"
                 >
-                  {isBack ? 'Quedarme aquí' : 'Volver a elegir'}
+                  {isBack ? 'Quedarme aquí' : wizardStep === 1 ? 'Cambiar modelo' : 'Volver a elegir'}
                 </button>
                 <button
                   type="button"
@@ -2535,6 +2910,8 @@ export default function GuidedStepWizardPanel({
                 >
                   {isBack
                     ? `Sí, regresar al Paso ${pendingStepConfirm.targetStep}`
+                    : wizardStep === 1
+                    ? 'Sí, quedarme con este modelo'
                     : 'Sí, siguiente paso'}
                 </button>
               </div>

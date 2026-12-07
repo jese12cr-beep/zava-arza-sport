@@ -1,5 +1,5 @@
 import React, { useState, useId } from 'react';
-import { Globe, MessageCircle } from 'lucide-react';
+import { Globe, MessageCircle, ShieldCheck, Truck, CreditCard, Sparkles } from 'lucide-react';
 import ArzaLogo from './brand/ArzaLogo';
 import { ARZA_CONTACT, buildWhatsAppUrl, saveSampleRequest } from '../utils/orderHistoryStore';
 
@@ -77,8 +77,8 @@ export default function Footer({
       defaultOpen: true,
       items: [
         { label: 'Personalizar Uniforme', action: () => onOpenStudio?.() },
-        { label: 'Catálogo Completo (11)', action: () => onSelectCategory?.('all', 'all') },
-        { label: 'Tejidos TS-Tex™ y CoolDry™', href: '#fabric-quality' },
+        { label: 'Fútbol Pro Directo', action: () => onSelectCategory?.('Fútbol', 'all') },
+        { label: 'Baloncesto & Dama', action: () => onSelectCategory?.('Baloncesto', 'women') },
         { label: 'Solicitar Cotización', action: () => onOpenQuoteModal?.() },
       ],
     },
@@ -104,9 +104,55 @@ export default function Footer({
     },
   ];
 
+  const trustPillars = [
+    {
+      icon: Sparkles,
+      title: 'Sin Mínimo desde 1 Pieza',
+      desc: 'Personaliza un uniforme individual o equipa ligas completas con precios por volumen.',
+    },
+    {
+      icon: Truck,
+      title: 'Producción 10–12 Días',
+      desc: 'Sublimación directa en planta Grupo Zava con envío asegurado a todo México.',
+    },
+    {
+      icon: CreditCard,
+      title: 'Pagos Seguros y 3–9 MSI',
+      desc: 'Tarjeta, transferencia, facturación SAT y confirmación visual previa a confeccionar.',
+    },
+    {
+      icon: ShieldCheck,
+      title: 'Asesoría Directa WhatsApp',
+      desc: 'Acompañamiento personalizado en escudos, tallas Caballero/Dama y rastreo por folio.',
+    },
+  ];
+
   return (
-    <footer className="w-full bg-white text-[#111111] border-t border-[#E5E5E5] pt-14 pb-12">
+    <footer className="w-full bg-white text-[#111111] border-t border-[#E5E5E5] pt-12 pb-12">
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12">
+        {/* Beneficios Directos Grupo Zava estilo Flagship Nike */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pb-12 mb-10 border-b border-[#E5E5E5]">
+          {trustPillars.map((pillar) => {
+            const Icon = pillar.icon;
+            return (
+              <div
+                key={pillar.title}
+                className="p-5 bg-[#F5F5F5] border border-[#E5E5E5] flex items-start gap-3.5"
+              >
+                <div className="w-9 h-9 bg-[#111111] text-white flex items-center justify-center shrink-0">
+                  <Icon className="w-4 h-4 text-[#FA5400]" aria-hidden="true" />
+                </div>
+                <div className="min-w-0">
+                  <h2 className="text-sm font-semibold text-[#111111] leading-snug">
+                    {pillar.title}
+                  </h2>
+                  <p className="text-xs text-[#707072] leading-relaxed mt-1">{pillar.desc}</p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
         <div className="flex justify-center mb-10">
           <a href="#" aria-label="Volver arriba — ARZA SPORT" className="inline-flex items-center gap-2">
             <ArzaLogo theme="light" variant="mark" decorative className="h-6 w-auto" />

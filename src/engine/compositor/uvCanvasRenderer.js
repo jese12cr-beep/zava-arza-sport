@@ -15,10 +15,12 @@ import {
   evaluateDecalPlacement,
 } from '../core/boundingBoxMath';
 import { computeOwayoAutoContrastHex } from '../core/designStore';
+import { getFilteredArtworkDrawable } from '../core/dpiValidator';
 import { drawLigaMxGraphicMm, drawLigaMxCrestMm } from './ligaMxKitsEngine';
 import { drawUclGraphicMm, drawUclCrestMm } from './uclKitsEngine';
 import { drawSponsorLogoMm } from './sponsorLogosEngine';
 import { drawArzaLogoOnCanvas } from '../../components/brand/ArzaLogo';
+import { paintStyledTextGlyph } from './textEffectRenderer';
 
 export const UV_ATLAS_WIDTH = 2048;
 export const UV_ATLAS_HEIGHT = 1024;
@@ -358,8 +360,16 @@ export function renderGarmentPanel(
       }
     } else if (decal.type === 'UPLOADED_RASTER' || decal.type === 'UPLOADED_VECTOR') {
       const art = artworkRegistry[decal.artworkId];
-      if (art?.imageElement) {
-        ctx.drawImage(art.imageElement, -wPx / 2, -hPx / 2, wPx, hPx);
+      const drawable = art
+        ? getFilteredArtworkDrawable(art, {
+            removeWhiteBg: Boolean(decal.removeWhiteBg),
+            whiteThreshold: decal.whiteThreshold ?? 234,
+            tintHex: decal.tintHex || '',
+            invertImage: Boolean(decal.invertImage),
+          })
+        : null;
+      if (drawable) {
+        ctx.drawImage(drawable, -wPx / 2, -hPx / 2, wPx, hPx);
       }
     } else if (decal.type === 'STATIC_TEXT' && decal.text) {
       const fontSize = Math.round(hPx * 0.82);
@@ -367,11 +377,14 @@ export function renderGarmentPanel(
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.lineJoin = 'round';
-      ctx.lineWidth = Math.max(3, fontSize * 0.14);
-      ctx.strokeStyle = decal.outlineHex || '#0f172a';
-      ctx.strokeText(decal.text.toUpperCase(), 0, 0);
-      ctx.fillStyle = decal.fillHex || '#ffffff';
-      ctx.fillText(decal.text.toUpperCase(), 0, 0);
+      paintStyledTextGlyph(ctx, decal.text.toUpperCase(), 0, 0, {
+        fontPx: fontSize,
+        fillHex: decal.fillHex || '#ffffff',
+        fillHex2: decal.fillHex2 || '',
+        outlineHex: decal.outlineHex || '#0f172a',
+        outlineWidth: Math.max(3, fontSize * 0.14),
+        textEffect: decal.textEffect || 'solid',
+      });
     }
 
     // Marco interactivo sobre el modelo 3D (estilo `handleAndGuideLayer` de Owayo)
@@ -419,11 +432,14 @@ export function renderGarmentPanel(
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
-    ctx.lineWidth = Math.max(4, fontPx * 0.14);
-    ctx.strokeStyle = slot.outlineHex || '#0f172a';
-    ctx.strokeText(activePlayer.number, x, y);
-    ctx.fillStyle = slot.fillHex || '#facc15';
-    ctx.fillText(activePlayer.number, x, y);
+    paintStyledTextGlyph(ctx, activePlayer.number, x, y, {
+      fontPx,
+      fillHex: slot.fillHex || '#facc15',
+      fillHex2: slot.fillHex2 || '',
+      outlineHex: slot.outlineHex || '#0f172a',
+      outlineWidth: Math.max(4, fontPx * 0.14),
+      textEffect: slot.textEffect || 'solid',
+    });
     ctx.restore();
   }
 
@@ -443,11 +459,14 @@ export function renderGarmentPanel(
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.lineJoin = 'round';
-      ctx.lineWidth = Math.max(5, fontPx * 0.16);
-      ctx.strokeStyle = slot.outlineHex || '#0f172a';
-      ctx.strokeText(activePlayer.name.toUpperCase(), 0, 0);
-      ctx.fillStyle = slot.fillHex || '#ffffff';
-      ctx.fillText(activePlayer.name.toUpperCase(), 0, 0);
+      paintStyledTextGlyph(ctx, activePlayer.name.toUpperCase(), 0, 0, {
+        fontPx,
+        fillHex: slot.fillHex || '#ffffff',
+        fillHex2: slot.fillHex2 || '',
+        outlineHex: slot.outlineHex || '#0f172a',
+        outlineWidth: Math.max(5, fontPx * 0.16),
+        textEffect: slot.textEffect || 'solid',
+      });
       ctx.restore();
     }
 
@@ -465,16 +484,15 @@ export function renderGarmentPanel(
       ctx.fillStyle = 'rgba(0,0,0,0.32)';
       ctx.fillText(activePlayer.number, x + 5, y + 7);
 
-      ctx.lineWidth = Math.max(10, fontPx * 0.1);
-      ctx.strokeStyle = slot.outlineHex || '#0f172a';
-      ctx.strokeText(activePlayer.number, x, y);
-
-      ctx.fillStyle = slot.fillHex || '#ffffff';
-      ctx.fillText(activePlayer.number, x, y);
-
-      ctx.lineWidth = Math.max(2.5, fontPx * 0.018);
-      ctx.strokeStyle = design.colorZones.accents?.hex || '#facc15';
-      ctx.strokeText(activePlayer.number, x, y);
+      paintStyledTextGlyph(ctx, activePlayer.number, x, y, {
+        fontPx,
+        fillHex: slot.fillHex || '#ffffff',
+        fillHex2: slot.fillHex2 || '',
+        outlineHex: slot.outlineHex || '#0f172a',
+        outlineWidth: Math.max(10, fontPx * 0.1),
+        outline2Hex: design.colorZones.accents?.hex || '#facc15',
+        textEffect: slot.textEffect || 'solid',
+      });
       ctx.restore();
     }
   }

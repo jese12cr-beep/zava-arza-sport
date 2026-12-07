@@ -381,16 +381,38 @@ export const FABRIC_WEAVES = [
 ];
 
 export const SPORT_FONTS = [
-  { id: 'F-101', name: 'Varsity Premier', label: 'Varsity Premier (Bebas)', family: "'Bebas Neue', sans-serif" },
-  { id: 'F-102', name: 'Athletic Tall', label: 'Athletic Tall (Teko)', family: "'Teko', sans-serif" },
-  { id: 'F-103', name: 'Cyber Strike', label: 'Cyber Strike (Chakra)', family: "'Chakra Petch', sans-serif" },
-  { id: 'F-104', name: 'Stadium Block', label: 'Stadium Block (Anton)', family: "'Anton', sans-serif" },
-  { id: 'F-105', name: 'Bundesliga Cond', label: 'Bundesliga Cond (Oswald)', family: "'Oswald', sans-serif" },
-  { id: 'F-106', name: 'Motorsports Pro', label: 'Motorsports Pro (Russo)', family: "'Russo One', sans-serif" },
-  { id: 'F-107', name: 'Tactical Stencil', label: 'Tactical Stencil (Black Ops)', family: "'Black Ops One', sans-serif" },
-  { id: 'F-108', name: 'Heavy Impact', label: 'Heavy Impact (Archivo)', family: "'Archivo Black', sans-serif" },
-  { id: 'F-109', name: 'Arena Tech', label: 'Arena Tech (Play)', family: "'Play', sans-serif" },
-  { id: 'F-110', name: 'Pro Sans Clean', label: 'Pro Sans Clean (Outfit)', family: "'Outfit', sans-serif" },
+  { id: 'F-101', name: 'Varsity Premier', category: 'Fútbol Pro', label: 'Varsity Premier (Bebas)', family: "'Bebas Neue', sans-serif" },
+  { id: 'F-102', name: 'Athletic Tall', category: 'Fútbol Pro', label: 'Athletic Tall (Teko)', family: "'Teko', sans-serif" },
+  { id: 'F-103', name: 'Bundesliga Cond', category: 'Fútbol Pro', label: 'Bundesliga Cond (Oswald)', family: "'Oswald', sans-serif" },
+  { id: 'F-104', name: 'Liga Shoulders', category: 'Fútbol Pro', label: 'Liga Shoulders (Big Shoulders)', family: "'Big Shoulders Display', sans-serif" },
+  { id: 'F-105', name: 'Coppa Slim', category: 'Fútbol Pro', label: 'Coppa Slim (Khand)', family: "'Khand', sans-serif" },
+  { id: 'F-106', name: 'Selección Bold', category: 'Fútbol Pro', label: 'Selección Bold (Kanit)', family: "'Kanit', sans-serif" },
+  { id: 'F-107', name: 'Stadium Block', category: 'Basket & Colegial', label: 'Stadium Block (Anton)', family: "'Anton', sans-serif" },
+  { id: 'F-108', name: 'Heavy Impact', category: 'Basket & Colegial', label: 'Heavy Impact (Archivo)', family: "'Archivo Black', sans-serif" },
+  { id: 'F-109', name: 'Duela College', category: 'Basket & Colegial', label: 'Duela College (Graduate)', family: "'Graduate', serif" },
+  { id: 'F-110', name: 'Draft Court', category: 'Basket & Colegial', label: 'Draft Court (Squada One)', family: "'Squada One', sans-serif" },
+  { id: 'F-111', name: 'Street Dunk', category: 'Basket & Colegial', label: 'Street Dunk (Bungee)', family: "'Bungee', sans-serif" },
+  { id: 'F-112', name: 'Barlow Pro', category: 'Basket & Colegial', label: 'Barlow Pro (Barlow Condensed)', family: "'Barlow Condensed', sans-serif" },
+  { id: 'F-113', name: 'Tactical Stencil', category: 'Stencil & Urbano', label: 'Tactical Stencil (Black Ops)', family: "'Black Ops One', sans-serif" },
+  { id: 'F-114', name: 'Army Match', category: 'Stencil & Urbano', label: 'Army Match (Saira Stencil)', family: "'Saira Stencil One', sans-serif" },
+  { id: 'F-115', name: 'Capitán Stencil', category: 'Stencil & Urbano', label: 'Capitán Stencil (Stardos)', family: "'Stardos Stencil', serif" },
+  { id: 'F-116', name: 'Torneo Outline', category: 'Stencil & Urbano', label: 'Torneo Outline (Tourney)', family: "'Tourney', sans-serif" },
+  { id: 'F-117', name: 'Racing Italic', category: 'Velocidad & Moderno', label: 'Racing Italic (Fugaz One)', family: "'Fugaz One', sans-serif" },
+  { id: 'F-118', name: 'Turbo Sprint', category: 'Velocidad & Moderno', label: 'Turbo Sprint (Racing Sans)', family: "'Racing Sans One', sans-serif" },
+  { id: 'F-119', name: 'Motorsports Pro', category: 'Velocidad & Moderno', label: 'Motorsports Pro (Russo)', family: "'Russo One', sans-serif" },
+  { id: 'F-120', name: 'Pro Sans Clean', category: 'Velocidad & Moderno', label: 'Pro Sans Clean (Outfit)', family: "'Outfit', sans-serif" },
+  { id: 'F-121', name: 'Cyber Strike', category: 'Futurista & E-Sports', label: 'Cyber Strike (Chakra)', family: "'Chakra Petch', sans-serif" },
+  { id: 'F-122', name: 'Orbit Apex', category: 'Futurista & E-Sports', label: 'Orbit Apex (Orbitron)', family: "'Orbitron', sans-serif" },
+  { id: 'F-123', name: 'Neon Synth', category: 'Futurista & E-Sports', label: 'Neon Synth (Audiowide)', family: "'Audiowide', sans-serif" },
+  { id: 'F-124', name: 'Arena Tech', category: 'Futurista & E-Sports', label: 'Arena Tech (Play / Righteous)', family: "'Righteous', sans-serif" },
+];
+
+export const TEXT_EFFECT_PRESETS = [
+  { id: 'solid', label: 'Sólido', desc: 'Color único limpio con contorno sutil' },
+  { id: 'bicolor_outline', label: 'Doble Color', desc: 'Relleno vivo + doble borde bicolor' },
+  { id: 'bicolor_split', label: 'Mitad Bicolor', desc: 'Corte superior Color 1 / inferior Color 2' },
+  { id: 'gradient_vertical', label: 'Degradado', desc: 'Degradado suave entre dos tonos' },
+  { id: 'gradient_neon', label: 'Degradado 3D', desc: 'Degradado intenso con sombra de relieve' },
 ];
 
 export const COLOR_HARMONY_SUGGESTIONS = [

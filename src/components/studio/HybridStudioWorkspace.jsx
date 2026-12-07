@@ -792,8 +792,8 @@ export default function HybridStudioWorkspace({
       blendMode: 'source-over',
       flipX: false,
       flipY: false,
-      removeWhiteBg: false,
-      whiteThreshold: 238,
+      removeWhiteBg: Boolean(processed.hasWhiteBorderBg),
+      whiteThreshold: 234,
       invertImage: false,
       tintHex: '',
       zIndex: maxZ + 5,
@@ -831,7 +831,11 @@ export default function HybridStudioWorkspace({
       setSelectedSlotKey(null);
       setActiveTab('logo');
       setIsEditingLogoDetail(true);
-      showToast(`${added.length} archivo(s) añadido(s) a ${getPartSpec(design.productModelId, last.panel).shortLabel}`);
+      showToast(
+        last.removeWhiteBg
+          ? `${added.length} archivo(s) con fondo blanco eliminado añadido a ${getPartSpec(design.productModelId, last.panel).shortLabel}`
+          : `${added.length} archivo(s) añadido(s) a ${getPartSpec(design.productModelId, last.panel).shortLabel}`
+      );
     }
   };
 
@@ -874,19 +878,30 @@ export default function HybridStudioWorkspace({
     if (PANEL_TO_CAMERA[validPanel]) setCameraPreset(PANEL_TO_CAMERA[validPanel]);
   };
 
-  const handleAddStaticText = (customTextOrEvent = 'TU EQUIPO') => {
+  const handleAddStaticText = (customTextOrOptions = 'TU EQUIPO') => {
+    const isOptObj =
+      customTextOrOptions &&
+      typeof customTextOrOptions === 'object' &&
+      !('nativeEvent' in customTextOrOptions) &&
+      !('target' in customTextOrOptions);
+    const rawStr = isOptObj ? customTextOrOptions.text : customTextOrOptions;
     const resolvedText =
-      typeof customTextOrEvent === 'string' && customTextOrEvent.trim()
-        ? customTextOrEvent.trim()
-        : 'TU EQUIPO';
+      typeof rawStr === 'string' && rawStr.trim() ? rawStr.trim() : 'TU EQUIPO';
     const validPanel = droppablePanels.some((p) => p.panelId === panel2D)
       ? panel2D
       : droppablePanels[0]?.panelId || 'front';
     const spec = getPartSpec(design.productModelId, validPanel);
     const maxZ = allDecals.reduce((m, d) => Math.max(m, d.zIndex ?? 10), 10);
     const isLegPanel = validPanel.includes('leg');
-    const autoFillHex = computeOwayoAutoContrastHex(design.colorZones?.primary?.hex || '#111111');
-    const autoOutlineHex = computeOwayoAutoContrastHex(autoFillHex);
+    const activeSlotStyle = design.variableSlots?.playerNumberBack || {};
+    const autoFillHex =
+      (isOptObj && customTextOrOptions.fillHex) ||
+      activeSlotStyle.fillHex ||
+      computeOwayoAutoContrastHex(design.colorZones?.primary?.hex || '#111111');
+    const autoOutlineHex =
+      (isOptObj && customTextOrOptions.outlineHex) ||
+      activeSlotStyle.outlineHex ||
+      computeOwayoAutoContrastHex(autoFillHex);
     const newText = {
       id: `txt_${Date.now().toString(36)}`,
       type: 'STATIC_TEXT',
@@ -895,8 +910,13 @@ export default function HybridStudioWorkspace({
       panel: validPanel,
       clampToZone: 'ALL',
       pinned: false,
-      fontFamily: "'Bebas Neue', sans-serif",
+      fontFamily:
+        (isOptObj && customTextOrOptions.fontFamily) ||
+        activeSlotStyle.fontFamily ||
+        "'Bebas Neue', sans-serif",
       fillHex: autoFillHex,
+      fillHex2: (isOptObj && customTextOrOptions.fillHex2) || activeSlotStyle.fillHex2 || '#fa5400',
+      textEffect: (isOptObj && customTextOrOptions.textEffect) || activeSlotStyle.textEffect || 'solid',
       outlineHex: autoOutlineHex,
       outlineWidthMm: 2.4,
       strokeHex: autoOutlineHex,
@@ -2075,6 +2095,7 @@ export default function HybridStudioWorkspace({
                   droppablePanels={droppablePanels}
                   logoDecals={logoDecals}
                   textDecals={textDecals}
+                  artworkRegistry={artworkRegistry}
                   activePlayer={activePlayer}
                   roster={roster}
                   activeRosterIndex={activeRosterIndex}
@@ -2093,7 +2114,7 @@ export default function HybridStudioWorkspace({
                   onDeleteDecal={deleteDecal}
                   onUpdateVariableSlot={updateVariableSlot}
                   onUpdateVariableSlotsBatch={updateVariableSlotsBatch}
-                  onAddQuickText={(txt) => handleAddStaticText(txt)}
+                  onAddQuickText={(txtOrOpts) => handleAddStaticText(txtOrOpts)}
                   onOpenRosterModal={() => setIsRosterModalOpen(true)}
                   onSaveDraft={handleSaveDraft}
                   onFinishOrder={() => onFinishOrderToCheckout?.()}

@@ -4,8 +4,6 @@ import Navbar, { UtilityBar } from './components/Navbar';
 import IntroLogoReveal from './components/IntroLogoReveal';
 import Hero from './components/Hero';
 import CampaignSections from './components/CampaignSections';
-import ProductCatalog from './components/ProductCatalog';
-import QualityShowcase from './components/QualityShowcase';
 import Footer from './components/Footer';
 import CartDrawer from './components/CartDrawer';
 import OrderQuoteModal from './components/OrderQuoteModal';
@@ -13,7 +11,6 @@ import SizeGuideModal from './components/SizeGuideModal';
 import StorefrontInfoModal from './components/StorefrontInfoModal';
 import OrderTrackingModal from './components/OrderTrackingModal';
 import UserDesignGalleryModal from './components/studio/UserDesignGalleryModal';
-import RosterWindowModal from './components/studio/RosterWindowModal';
 import { loadUserGallery } from './utils/userGalleryStore';
 import {
   extractDesignColorSpecs,
@@ -29,7 +26,6 @@ import {
   createDefaultDesignForProduct,
   createDefaultGoalkeeperDesign,
   createDefaultGlovesDesign,
-  isGoalkeeperRole,
   summarizeRosterComposition,
 } from './engine/core/designStore';
 
@@ -124,10 +120,6 @@ export default function App() {
   const [infoModalState, setInfoModalState] = useState({ open: false, topic: 'faq' });
   const [trackingState, setTrackingState] = useState({ open: false, folio: '' });
   const [isStorefrontGalleryOpen, setIsStorefrontGalleryOpen] = useState(false);
-  const [isPreStudioRosterOpen, setIsPreStudioRosterOpen] = useState(false);
-  const [preStudioOpenedFromKeeper, setPreStudioOpenedFromKeeper] = useState(false);
-  const [catalogSport, setCatalogSport] = useState('all');
-  const [catalogGender, setCatalogGender] = useState('all');
   const [catalogSearch, setCatalogSearch] = useState('');
   const [orderCount, setOrderCount] = useState(() => {
     try {
@@ -483,10 +475,9 @@ export default function App() {
   const handleSelectGoalkeeperKit = useCallback(() => {
     handleSwitchProduct('futbol_jersey_pro_vneck');
     handleSwitchKitRole('goalkeeper');
-    setPreStudioOpenedFromKeeper(true);
     setStudioInitialStep(1);
-    setIsPreStudioRosterOpen(true);
-  }, [handleSwitchProduct, handleSwitchKitRole]);
+    switchMode('studio');
+  }, [handleSwitchProduct, handleSwitchKitRole, switchMode]);
 
   const handleFinishOrderToCheckout = () => {
     const fieldProduct =
@@ -518,38 +509,64 @@ export default function App() {
     [switchMode]
   );
 
-  const handleSelectCatalogCategory = (sport = 'all', gender = 'all') => {
-    setCatalogSport(sport);
-    setCatalogGender(gender);
-    if (typeof window !== 'undefined') {
-      const target = document.getElementById('drops-catalog');
-      if (target) {
-        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
-      }
+  const resolveCategoryProductId = (sport = 'all', gender = 'all') => {
+    if (sport === 'Baloncesto') {
+      return gender === 'women' ? 'basketball_b7w_epic_women' : 'basketball_b6_hero';
     }
+    if (sport === 'Chaquetas') {
+      return gender === 'women' ? 'jacket_softshell_601w_women' : 'jacket_softshell_601m_men';
+    }
+    if (sport === 'E-Sports') {
+      return 'esports_pro_jersey';
+    }
+    return gender === 'women' ? 'futbol_jersey_f3w_women' : 'futbol_jersey_pro_vneck';
+  };
+
+  const handleSelectCatalogCategory = (sport = 'all', gender = 'all') => {
+    const targetId = resolveCategoryProductId(sport, gender);
+    handleSwitchProduct(targetId);
+    handleSwitchKitRole('field');
+    setStudioInitialStep(1);
+    switchMode('studio');
+  };
+
+  const handleStorefrontSearchSubmit = (rawQuery = '') => {
+    const q = String(rawQuery || '').trim().toLowerCase();
+    if (!q) {
+      handleOpenGuidedWizard(1);
+      return;
+    }
+    if (q.includes('portero') || q.includes('guante')) {
+      handleSelectGoalkeeperKit();
+      return;
+    }
+    const isWomen = q.includes('dama') || q.includes('mujer') || q.includes('fem');
+    if (q.includes('basket') || q.includes('balon') || q.includes('duela')) {
+      handleSelectCatalogCategory('Baloncesto', isWomen ? 'women' : 'men');
+      return;
+    }
+    if (q.includes('cham') || q.includes('abrig') || q.includes('softshell')) {
+      handleSelectCatalogCategory('Chaquetas', isWomen ? 'women' : 'men');
+      return;
+    }
+    if (q.includes('sport') || q.includes('gamer') || q.includes('arena')) {
+      handleSelectCatalogCategory('E-Sports', 'all');
+      return;
+    }
+    const directMatch = ENGINE_PRODUCTS.find(
+      (p) =>
+        p.garmentCategory !== 'accessory' &&
+        (p.name.toLowerCase().includes(q) || (p.shortName || '').toLowerCase().includes(q))
+    );
+    handleSelectCatalogProduct(directMatch?.id || (isWomen ? 'futbol_jersey_f3w_women' : 'futbol_jersey_pro_vneck'));
   };
 
   const handleSelectCatalogProduct = (engineId) => {
     handleSwitchProduct(engineId);
-    setPreStudioOpenedFromKeeper(false);
+    handleSwitchKitRole('field');
     setStudioInitialStep(1);
-    setIsPreStudioRosterOpen(true);
+    switchMode('studio');
   };
-
-  const handleConfirmPreStudioToDesign = useCallback(() => {
-    setIsPreStudioRosterOpen(false);
-    const hasFieldPlayers = roster.some((r) => !isGoalkeeperRole(r.role));
-    if (!preStudioOpenedFromKeeper && hasFieldPlayers) {
-      handleSwitchKitRole('field');
-    }
-    setStudioInitialStep(2);
-    setAppMode('studio');
-    if (typeof window !== 'undefined') {
-      window.scrollTo({ top: 0, behavior: 'instant' });
-      window.location.hash = '#studio';
-    }
-  }, [preStudioOpenedFromKeeper, roster, handleSwitchKitRole]);
 
   return (
     <div className="min-h-screen bg-white text-neutral-900">
@@ -608,9 +625,11 @@ export default function App() {
             onSelectCategory={handleSelectCatalogCategory}
             searchQuery={catalogSearch}
             onSearchChange={(q) => setCatalogSearch(q)}
+            onSearchSubmit={handleStorefrontSearchSubmit}
           />
           <main className="flex-1 w-full bg-white">
             <Hero
+              onOpenQuoteModal={() => setIsQuoteModalOpen(true)}
               onStartDesigning={(productId) => {
                 if (typeof productId === 'string' && productId) {
                   handleSelectCatalogProduct(productId);
@@ -620,22 +639,8 @@ export default function App() {
               }}
             />
             <CampaignSections
-              onSelectCategory={handleSelectCatalogCategory}
               onSelectProduct={handleSelectCatalogProduct}
-              onSelectGoalkeeper={handleSelectGoalkeeperKit}
             />
-            <ProductCatalog
-              sportFilter={catalogSport}
-              genderFilter={catalogGender}
-              searchQuery={catalogSearch}
-              onChangeSportFilter={setCatalogSport}
-              onChangeGenderFilter={setCatalogGender}
-              onClearSearch={() => setCatalogSearch('')}
-              onSelectProduct={handleSelectCatalogProduct}
-              onSelectGoalkeeper={handleSelectGoalkeeperKit}
-              onOpenQuote={() => setIsQuoteModalOpen(true)}
-            />
-            <QualityShowcase onOpenTexturesInStudio={() => handleOpenGuidedWizard(2)} />
           </main>
           <Footer
             onSelectCategory={handleSelectCatalogCategory}
@@ -713,21 +718,6 @@ export default function App() {
         totalUnits={roster.length}
         totalPrice={34 * roster.length}
         onLoadDesignFromGallery={handleLoadDesignFromStorefrontGallery}
-      />
-
-      <RosterWindowModal
-        mode="pre_studio"
-        isOpen={isPreStudioRosterOpen}
-        onClose={() => setIsPreStudioRosterOpen(false)}
-        product={currentProduct}
-        genderModule={currentProduct?.gender === 'women' ? 'women' : 'men'}
-        roster={roster}
-        onUpdateRoster={setRoster}
-        onSwitchKitRole={handleSwitchKitRole}
-        includeGloves={includeGloves}
-        glovesUnitPrice={glovesDesign?.unitPrice}
-        onToggleIncludeGloves={handleToggleIncludeGloves}
-        onConfirmGoToDesign={handleConfirmPreStudioToDesign}
       />
     </div>
   );
