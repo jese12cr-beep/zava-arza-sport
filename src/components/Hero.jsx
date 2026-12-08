@@ -1,6 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import ArzaLogo from './brand/ArzaLogo';
 import { resolveAssetUrl } from '../utils/assetUrl';
 
 const PROMO_MESSAGES = [
@@ -18,30 +17,6 @@ const PROMO_MESSAGES = [
 
 export default function Hero({ onStartDesigning, onOpenQuoteModal }) {
   const [promoIdx, setPromoIdx] = useState(0);
-  const heroBrandRef = useRef(null);
-
-  useEffect(() => {
-    const el = heroBrandRef.current;
-    if (!el || typeof window === 'undefined' || typeof CSS === 'undefined') return undefined;
-
-    const nativeSupported = CSS.supports(
-      '(animation-timeline: scroll()) and (animation-range: 0% 100%)'
-    );
-    if (nativeSupported) return undefined;
-
-    const motionQuery = window.matchMedia('(prefers-reduced-motion: no-preference)');
-    const handleScroll = () => {
-      const progress = Math.min(1, Math.max(0, window.scrollY / 115));
-      el.style.opacity = String(1 - progress);
-      el.style.transform = motionQuery.matches
-        ? `translateY(${(-14 * progress).toFixed(1)}px) scale(${(1 - 0.08 * progress).toFixed(3)})`
-        : '';
-    };
-
-    handleScroll();
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
 
   const currentPromo = PROMO_MESSAGES[promoIdx];
 
@@ -87,19 +62,8 @@ export default function Hero({ onStartDesigning, onOpenQuoteModal }) {
         </button>
       </div>
 
-      {/* Emblema Central ARZA SPORT sin recuadro — se desvanece suavemente al desplazarse */}
-      <div
-        ref={heroBrandRef}
-        className="arza-hero-brand-exit max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 pt-4 pb-3 flex flex-col items-center justify-center text-center"
-      >
-        <ArzaLogo theme="light" className="h-11 sm:h-14 w-auto" />
-        <span className="mt-1 text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.26em] text-[#707072]">
-          Colección Oficial Grupo Zava 2026
-        </span>
-      </div>
-
-      {/* Fotografía Editorial Full-Bleed encuadrada con aire superior */}
-      <div className="w-full max-w-[1440px] mx-auto lg:px-12">
+      {/* Fotografía Editorial Full-Bleed directa bajo el encabezado único */}
+      <div className="w-full max-w-[1440px] mx-auto lg:px-12 pt-4">
         <div className="w-full bg-[#111111] overflow-hidden rounded-none">
           <img
             src={resolveAssetUrl('assets/showcase/campaign_hero_wide.jpg')}

@@ -3,74 +3,10 @@ import {
   ShoppingBag,
   Heart,
   Menu,
-  Search,
   FileText,
-  X,
   Package,
 } from 'lucide-react';
 import ArzaLogo from './brand/ArzaLogo';
-
-export function UtilityBar({
-  onOpenStudio,
-  onSelectCategory,
-  onOpenQuoteModal,
-  onOpenSizeGuide,
-  onOpenOrderTracking,
-  orderCount = 0,
-}) {
-  return (
-    <div className="hidden lg:flex w-full bg-[#F5F5F5] text-[#111111] h-9 px-6 lg:px-12 items-center justify-between text-xs font-medium border-b border-transparent">
-      <div className="flex items-center gap-2">
-        <ArzaLogo theme="light" variant="mark" decorative className="h-3.5 w-auto" />
-        <span className="font-semibold tracking-wider uppercase text-[11px] text-[#111111]">
-          Grupo Zava · México
-        </span>
-      </div>
-
-      <div className="flex items-center gap-3 text-[12px]">
-        <button
-          type="button"
-          onClick={onOpenStudio}
-          className="hover:text-[#707072] transition-colors cursor-pointer"
-        >
-          Personalizador
-        </button>
-        <span aria-hidden="true" className="text-[#CACACB]">|</span>
-        <button
-          type="button"
-          onClick={() => onSelectCategory?.('Fútbol', 'all')}
-          className="hover:text-[#707072] transition-colors cursor-pointer"
-        >
-          Fútbol Pro
-        </button>
-        <span aria-hidden="true" className="text-[#CACACB]">|</span>
-        <button
-          type="button"
-          onClick={() => onOpenSizeGuide?.('sizes')}
-          className="hover:text-[#707072] transition-colors cursor-pointer"
-        >
-          Tallas XS–3XL
-        </button>
-        <span aria-hidden="true" className="text-[#CACACB]">|</span>
-        <button
-          type="button"
-          onClick={() => onOpenOrderTracking?.()}
-          className="hover:text-[#707072] transition-colors cursor-pointer inline-flex items-center gap-1"
-        >
-          <span>Mis Pedidos{orderCount > 0 ? ` (${orderCount})` : ''}</span>
-        </button>
-        <span aria-hidden="true" className="text-[#CACACB]">|</span>
-        <button
-          type="button"
-          onClick={onOpenQuoteModal}
-          className="hover:text-[#707072] transition-colors cursor-pointer"
-        >
-          Cotizar Club
-        </button>
-      </div>
-    </div>
-  );
-}
 
 export default function Navbar({
   cartCount = 0,
@@ -83,19 +19,14 @@ export default function Navbar({
   onOpenSizeGuide,
   onOpenOrderTracking,
   onSelectCategory,
-  searchQuery = '',
-  onSearchChange,
-  onSearchSubmit,
 }) {
   const menuId = useId();
-  const searchInputId = useId();
   const headerRef = useRef(null);
   const sentinelRef = useRef(null);
   const innerRef = useRef(null);
   const navListRef = useRef(null);
   const [isWide, setIsWide] = useState(false);
   const [fallbackOpen, setFallbackOpen] = useState(false);
-  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [navHidden, setNavHidden] = useState(false);
   const lastScrollY = useRef(0);
 
@@ -180,7 +111,7 @@ export default function Navbar({
       const menuOpen =
         fallbackOpen || (supportsPopover && list && list.matches(':popover-open'));
 
-      if (menuOpen || mobileSearchOpen || y < 140) {
+      if (menuOpen || y < 140) {
         setNavHidden(false);
       } else if (y > lastScrollY.current + 12) {
         setNavHidden(true);
@@ -192,7 +123,7 @@ export default function Navbar({
 
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
-  }, [fallbackOpen, mobileSearchOpen, supportsPopover]);
+  }, [fallbackOpen, supportsPopover]);
 
   const handleCloseCollapsedMenu = () => {
     const list = navListRef.current;
@@ -208,15 +139,6 @@ export default function Navbar({
     handleCloseCollapsedMenu();
     if (onSelectCategory) {
       onSelectCategory(sport, gender);
-    }
-  };
-
-  const handleSearchSubmit = (e) => {
-    e.preventDefault();
-    if (onSearchSubmit) {
-      onSearchSubmit(searchQuery);
-    } else if (onSelectCategory) {
-      onSelectCategory('all', 'all');
     }
   };
 
@@ -330,47 +252,24 @@ export default function Navbar({
               </ul>
             </nav>
 
-            {/* Controles derecha estilo Nike MX: Buscador Píldora + Favoritos + Bolsa + Menú */}
-            <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-              <form
-                onSubmit={handleSearchSubmit}
-                className="hidden sm:flex items-center relative w-36 lg:w-44"
-                role="search"
-                aria-label="Buscar prendas ARZA SPORT"
-              >
-                <label htmlFor={searchInputId} className="visually-hidden">
-                  Buscar prendas
-                </label>
+            {/* Controles derecha limpios: Mis Pedidos + Guardados + Bolsa + Menú móvil */}
+            <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+              {onOpenOrderTracking && (
                 <button
-                  type="submit"
-                  aria-label="Buscar"
-                  className="absolute left-1 min-w-9 min-h-9 rounded-full inline-flex items-center justify-center text-[#111111] hover:bg-[#E5E5E5] transition-colors cursor-pointer"
+                  type="button"
+                  onClick={onOpenOrderTracking}
+                  aria-label={`Mis Pedidos (${orderCount})`}
+                  title="Mis Pedidos"
+                  className="hidden sm:inline-flex relative min-w-10 min-h-10 rounded-full items-center justify-center hover:bg-[#F5F5F5] text-[#111111] transition-colors cursor-pointer"
                 >
-                  <Search className="w-4 h-4" aria-hidden="true" />
+                  <Package className="w-5 h-5" aria-hidden="true" />
+                  {orderCount > 0 && (
+                    <span className="absolute top-1 right-0.5 bg-[#FA5400] text-white text-[10px] font-bold w-4 h-4 flex items-center justify-center rounded-full tabular-nums-pro">
+                      {orderCount}
+                    </span>
+                  )}
                 </button>
-                <input
-                  id={searchInputId}
-                  type="search"
-                  value={searchQuery}
-                  onChange={(e) => onSearchChange?.(e.target.value)}
-                  placeholder="Buscar"
-                  className="w-full min-h-9 pl-10 pr-3 rounded-full bg-[#F5F5F5] hover:bg-[#E5E5E5] focus:bg-[#F5F5F5] text-sm text-[#111111] placeholder-[#707072] focus:outline-2 focus:outline-[#111111] transition-colors"
-                />
-              </form>
-
-              <button
-                type="button"
-                onClick={() => setMobileSearchOpen((v) => !v)}
-                aria-label="Buscar prendas"
-                aria-expanded={mobileSearchOpen}
-                className="sm:hidden min-w-10 min-h-10 rounded-full inline-flex items-center justify-center hover:bg-[#F5F5F5] text-[#111111] transition-colors cursor-pointer"
-              >
-                {mobileSearchOpen ? (
-                  <X className="w-5 h-5" aria-hidden="true" />
-                ) : (
-                  <Search className="w-5 h-5" aria-hidden="true" />
-                )}
-              </button>
+              )}
 
               {onOpenGallery && (
                 <button
@@ -420,29 +319,6 @@ export default function Navbar({
               </button>
             </div>
           </div>
-
-          {mobileSearchOpen && (
-            <form
-              onSubmit={(e) => {
-                handleSearchSubmit(e);
-                setMobileSearchOpen(false);
-              }}
-              className="sm:hidden px-4 pb-3 bg-white border-b border-[#E5E5E5]"
-              role="search"
-              aria-label="Buscar prendas móvil"
-            >
-              <div className="relative flex items-center">
-                <Search className="w-4 h-4 text-[#707072] absolute left-3.5" aria-hidden="true" />
-                <input
-                  type="search"
-                  value={searchQuery}
-                  onChange={(e) => onSearchChange?.(e.target.value)}
-                  placeholder="Buscar jersey, short, fútbol, dama..."
-                  className="w-full min-h-10 pl-10 pr-4 rounded-full bg-[#F5F5F5] text-sm text-[#111111] placeholder-[#707072] focus:outline-2 focus:outline-[#111111]"
-                />
-              </div>
-            </form>
-          )}
         </div>
       </header>
     </>

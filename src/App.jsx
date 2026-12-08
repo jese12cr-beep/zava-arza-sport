@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import HybridStudioWorkspace from './components/studio/HybridStudioWorkspace';
-import Navbar, { UtilityBar } from './components/Navbar';
+import Navbar from './components/Navbar';
 import IntroLogoReveal from './components/IntroLogoReveal';
 import Hero from './components/Hero';
 import CampaignSections from './components/CampaignSections';
@@ -120,7 +120,6 @@ export default function App() {
   const [infoModalState, setInfoModalState] = useState({ open: false, topic: 'faq' });
   const [trackingState, setTrackingState] = useState({ open: false, folio: '' });
   const [isStorefrontGalleryOpen, setIsStorefrontGalleryOpen] = useState(false);
-  const [catalogSearch, setCatalogSearch] = useState('');
   const [orderCount, setOrderCount] = useState(() => {
     try {
       return loadOrderHistory().length;
@@ -530,37 +529,6 @@ export default function App() {
     switchMode('studio');
   };
 
-  const handleStorefrontSearchSubmit = (rawQuery = '') => {
-    const q = String(rawQuery || '').trim().toLowerCase();
-    if (!q) {
-      handleOpenGuidedWizard(1);
-      return;
-    }
-    if (q.includes('portero') || q.includes('guante')) {
-      handleSelectGoalkeeperKit();
-      return;
-    }
-    const isWomen = q.includes('dama') || q.includes('mujer') || q.includes('fem');
-    if (q.includes('basket') || q.includes('balon') || q.includes('duela')) {
-      handleSelectCatalogCategory('Baloncesto', isWomen ? 'women' : 'men');
-      return;
-    }
-    if (q.includes('cham') || q.includes('abrig') || q.includes('softshell')) {
-      handleSelectCatalogCategory('Chaquetas', isWomen ? 'women' : 'men');
-      return;
-    }
-    if (q.includes('sport') || q.includes('gamer') || q.includes('arena')) {
-      handleSelectCatalogCategory('E-Sports', 'all');
-      return;
-    }
-    const directMatch = ENGINE_PRODUCTS.find(
-      (p) =>
-        p.garmentCategory !== 'accessory' &&
-        (p.name.toLowerCase().includes(q) || (p.shortName || '').toLowerCase().includes(q))
-    );
-    handleSelectCatalogProduct(directMatch?.id || (isWomen ? 'futbol_jersey_f3w_women' : 'futbol_jersey_pro_vneck'));
-  };
-
   const handleSelectCatalogProduct = (engineId) => {
     handleSwitchProduct(engineId);
     handleSwitchKitRole('field');
@@ -604,14 +572,6 @@ export default function App() {
         />
       ) : (
         <div className="arza-storefront-wrap flex flex-col min-h-screen bg-white">
-          <UtilityBar
-            onOpenStudio={() => handleOpenGuidedWizard(1)}
-            onSelectCategory={handleSelectCatalogCategory}
-            onOpenQuoteModal={() => setIsQuoteModalOpen(true)}
-            onOpenSizeGuide={(tab = 'sizes') => setSizeGuideState({ open: true, tab })}
-            onOpenOrderTracking={() => setTrackingState({ open: true, folio: '' })}
-            orderCount={orderCount}
-          />
           <Navbar
             cartCount={cartItems.length}
             onOpenCart={() => setIsCartOpen(true)}
@@ -623,9 +583,6 @@ export default function App() {
             onOpenSizeGuide={(tab = 'sizes') => setSizeGuideState({ open: true, tab })}
             onOpenOrderTracking={() => setTrackingState({ open: true, folio: '' })}
             onSelectCategory={handleSelectCatalogCategory}
-            searchQuery={catalogSearch}
-            onSearchChange={(q) => setCatalogSearch(q)}
-            onSearchSubmit={handleStorefrontSearchSubmit}
           />
           <main className="flex-1 w-full bg-white">
             <Hero
