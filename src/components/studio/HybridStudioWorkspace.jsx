@@ -1868,9 +1868,10 @@ export default function HybridStudioWorkspace({
         </div>
       )}
 
-      {/* 2. CUERPO CENTRAL OWAYO EN 2 COLUMNAS: ESCENARIO INTERACTIVO (IZQ) + PANEL DE 4 PESTAÑAS (DER) */}
+      {/* 2. CUERPO CENTRAL: EN PASO 1 GUIADO SE OCULTA EL MODELADOR 3D; A PARTIR DEL PASO 2 SE MUESTRA EL VISOR 3D */}
       <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
-        {/* ESCENARIO 3D INTERACTIVO / 2D PLANO CON ILUMINACIÓN PROFESIONAL DE ESTUDIO */}
+        {/* ESCENARIO 3D INTERACTIVO (se monta hasta confirmar lista y modelo en Paso 1) */}
+        {!(studioExperienceMode === 'guided' && wizardStep === 1) && (
         <main
           onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); return false; }}
           className={`relative bg-[radial-gradient(circle_at_50%_38%,#ffffff_0%,#f1f5f9_60%,#e2e8f0_100%)] overflow-hidden flex flex-col transition-all duration-300 ${
@@ -2029,18 +2030,24 @@ export default function HybridStudioWorkspace({
             </div>
           </div>
         </main>
+        )}
 
-        {/* PANEL LATERAL DERECHO: ASISTENTE 4 PASOS (CLIENTE) VS PANEL PRO COMPLETO */}
+        {/* PANEL DE CONFIGURACIÓN: PÁGINA COMPLETA CENTRADA EN PASO 1 SIN 3D, SIDEBAR EN PASOS 2–4 */}
         <aside
-          className={`w-full lg:w-[430px] xl:w-[465px] shrink-0 arza-glass-bar border-t lg:border-t-0 lg:border-l flex flex-col min-h-0 shadow-xl z-20 transition-all duration-300 ${
-            isMobilePanelCollapsed
-              ? 'h-13 overflow-hidden'
-              : 'flex-1 lg:flex-initial lg:h-auto lg:max-h-none'
+          className={`${
+            studioExperienceMode === 'guided' && wizardStep === 1
+              ? 'w-full max-w-5xl mx-auto my-0 sm:my-3 flex-1 min-h-0 arza-glass-bar border sm:rounded-3xl flex flex-col shadow-xl z-20 overflow-hidden'
+              : `w-full lg:w-[430px] xl:w-[465px] shrink-0 arza-glass-bar border-t lg:border-t-0 lg:border-l flex flex-col min-h-0 shadow-xl z-20 transition-all duration-300 ${
+                  isMobilePanelCollapsed
+                    ? 'h-13 overflow-hidden'
+                    : 'flex-1 lg:flex-initial lg:h-auto lg:max-h-none'
+                }`
           }`}
         >
           {studioExperienceMode === 'guided' ? (
             <>
-              {/* Barra rápida para ampliar el visor 3D en pantallas móviles */}
+              {/* Barra rápida para ampliar el visor 3D en móviles (solo cuando el 3D está montado) */}
+              {wizardStep > 1 && (
               <div className="sm:hidden shrink-0 px-3.5 py-2 border-b border-slate-200/70 bg-white/50 flex items-center justify-between gap-2">
                 <span className="text-xs font-black text-slate-900 truncate">
                   {currentProduct.name}
@@ -2063,9 +2070,11 @@ export default function HybridStudioWorkspace({
                   )}
                 </button>
               </div>
+              )}
 
-              {!isMobilePanelCollapsed && (
+              {(wizardStep === 1 || !isMobilePanelCollapsed) && (
                 <GuidedStepWizardPanel
+                  isFullStageStep1={wizardStep === 1}
                   wizardStep={wizardStep}
                   onStepChange={setWizardStep}
                   design={design}

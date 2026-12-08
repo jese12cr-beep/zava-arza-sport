@@ -22,6 +22,7 @@ import ArzaLogo from '../brand/ArzaLogo';
 import FabricSwatchThumb from '../brand/FabricSwatchThumb';
 import ProductThumb from '../brand/ProductThumb';
 import FishPatternThumb from './FishPatternThumb';
+import RosterInlineFields from './RosterInlineFields';
 import StepColorHslPicker from './StepColorHslPicker';
 import CrestStudioGeneratorCard from './CrestStudioGeneratorCard';
 import { getProductMedia } from '../../data/productMediaRegistry';
@@ -53,9 +54,9 @@ function wizardRangeVars(val, min, max) {
 const WIZARD_STEPS = [
   {
     step: 1,
-    shortLabel: 'Modelo',
-    title: 'Paso 1 · Concepto, Equipo y Modelo',
-    subtitle: 'Elige deporte, corte Caballero/Dama, lista de jugadores y modelo de prenda.',
+    shortLabel: 'Lista y Modelo',
+    title: 'Paso 1 · Jugadores, Nombres, Tallas y Modelo',
+    subtitle: 'Arma primero la lista de jugadores, asignación de portero, tallas y confirma tu modelo antes de abrir el modelador 3D.',
   },
   {
     step: 2,
@@ -168,7 +169,7 @@ export default function GuidedStepWizardPanel({
   totalPrice: _totalPrice,
   glovesTotal = 0,
   grandTotalPrice,
-  currentTierLabel,
+  currentTierLabel: _currentTierLabel,
   onFilesSelected,
   onAddPresetCrest,
   onUpdateDecal,
@@ -182,6 +183,7 @@ export default function GuidedStepWizardPanel({
   activeCameraPreset,
   onCameraFocus,
   onSwitchToProMode,
+  isFullStageStep1 = false,
   onToast,
 }) {
   const [conceptOverride, setConceptOverride] = useState(null); // null => sigue deporte del modelo activo, 'all' => ver todos
@@ -203,7 +205,6 @@ export default function GuidedStepWizardPanel({
   const sampleNameId = useId();
   const sampleNumberId = useId();
   const customTextInputId = useId();
-  const glovesToggleId = useId();
   const gloveCrestToggleId = useId();
   const gloveStrapNameToggleId = useId();
   const confirmTitleId = useId();
@@ -331,35 +332,6 @@ export default function GuidedStepWizardPanel({
       onSwitchProduct('esports_pro_jersey');
       onSwitchKitRole?.('field');
     }
-  };
-
-  const addQuickRosterPlayer = (role = 'Jugador') => {
-    const isKeeper = role === 'Portero';
-    const nextIdx = roster.length;
-    onUpdateRoster([
-      ...roster,
-      {
-        id: `${isKeeper ? 'pk' : 'p'}_${Date.now().toString(36)}`,
-        name: '',
-        number: isKeeper ? '1' : String(roster.length + 1),
-        size: 'L',
-        cut: genderModule === 'women' ? 'WOMEN_FIT' : 'MEN_PRO_SLIM',
-        qty: 1,
-        role: isKeeper ? 'Portero' : 'Jugador',
-        ...(isKeeper ? { gloveSize: '9' } : {}),
-      },
-    ]);
-    onSelectRosterIndex?.(nextIdx);
-    if (isSoccerProduct) {
-      onSwitchKitRole?.(isKeeper ? 'goalkeeper' : 'field');
-    }
-    onToast?.(isKeeper ? 'Portero (Manga Larga) añadido a la lista' : 'Jugador añadido a la lista');
-  };
-
-  const removeQuickRosterPlayer = (origIdx) => {
-    if (roster.length <= 1) return;
-    onUpdateRoster(roster.filter((_, i) => i !== origIdx));
-    onSelectRosterIndex?.(0);
   };
 
   const genderFilteredProducts = useMemo(
@@ -931,312 +903,233 @@ export default function GuidedStepWizardPanel({
       </div>
 
       {/* Contenido Exclusivo del Paso Activo */}
-      <div className="flex-1 overflow-y-auto p-3 sm:p-3.5 space-y-3">
-        {/* ==================== PASO 1: CONCEPTO → CORTE → JUGADORES Y PORTERO → MODELO ==================== */}
+      <div className="flex-1 overflow-y-auto p-3 sm:p-5 space-y-3">
+        {/* ==================== PASO 1 SIN MODELADOR 3D: JUGADORES, PORTERO, NOMBRES, TALLAS Y MODELO ==================== */}
         {wizardStep === 1 && (
-          <div className="space-y-3">
-            {/* 1A: Concepto (Fútbol Protagonista vs Baloncesto + Otras Líneas) */}
-            <div className="p-2.5 rounded-2xl arza-glass-card space-y-2">
-              <div className="flex items-center justify-between px-0.5">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
-                  1. Elige tu Concepto
-                </span>
-                <span className="text-[10px] font-bold text-[#C24100] bg-orange-50 px-2 py-0.5 rounded-full border border-orange-200">
-                  Fútbol Más Popular
-                </span>
-              </div>
-
-              <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="Concepto deportivo">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+            {/* 1A (Principal): Lista completa de Jugadores, Nombres, Tallas y Portero M.L. */}
+            <div className="lg:col-span-7 p-3.5 sm:p-4 rounded-2xl arza-glass-card border border-emerald-200/90 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200/70">
+                <div>
+                  <span className="text-xs sm:text-sm font-black text-slate-900 block">
+                    {isSoccerProduct
+                      ? '1. Lista de Jugadores, Nombres, Tallas y Portero'
+                      : '1. Lista de Integrantes, Nombres y Tallas'}
+                  </span>
+                  <span className="text-[11px] font-medium text-slate-600">
+                    Configura cada prenda antes de abrir el modelador 3D.
+                  </span>
+                </div>
                 <button
                   type="button"
-                  aria-pressed={activeConcept === 'Fútbol'}
-                  onClick={() => handleSelectConcept('Fútbol')}
-                  className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
-                    activeConcept === 'Fútbol'
-                      ? 'border-2 border-emerald-600 bg-emerald-50/75 shadow-xs'
-                      : 'bg-white/90 text-slate-800 border-slate-200 hover:border-emerald-400'
-                  }`}
+                  id="btn-open-roster-modal"
+                  onClick={onOpenRosterModal}
+                  className="px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-50 border border-slate-300 text-[11px] font-bold text-slate-700 inline-flex items-center gap-1 cursor-pointer shrink-0"
                 >
-                  <div className="min-w-0">
-                    <div className="text-xs font-black text-slate-900">⚽ Fútbol Pro</div>
-                    <div className="text-[10px] font-semibold text-emerald-800 truncate">
-                      Campo, Dama y Portero
-                    </div>
-                  </div>
-                  {activeConcept === 'Fútbol' && (
-                    <Check className="w-4 h-4 text-emerald-700 shrink-0" aria-hidden="true" />
-                  )}
-                </button>
-
-                <button
-                  type="button"
-                  aria-pressed={activeConcept === 'Baloncesto'}
-                  onClick={() => handleSelectConcept('Baloncesto')}
-                  className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
-                    activeConcept === 'Baloncesto'
-                      ? 'border-2 border-emerald-600 bg-emerald-50/75 shadow-xs'
-                      : 'bg-white/90 text-slate-800 border-slate-200 hover:border-emerald-400'
-                  }`}
-                >
-                  <div className="min-w-0">
-                    <div className="text-xs font-black text-slate-900">🏀 Baloncesto</div>
-                    <div className="text-[10px] font-semibold text-slate-600 truncate">
-                      Caballero y Dama
-                    </div>
-                  </div>
-                  {activeConcept === 'Baloncesto' && (
-                    <Check className="w-4 h-4 text-emerald-700 shrink-0" aria-hidden="true" />
-                  )}
+                  <Users className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
+                  <span>Ventana ampliada</span>
                 </button>
               </div>
 
-              <div className="flex items-center justify-between gap-1 pt-1 border-t border-slate-200/70">
-                <span className="text-[10px] font-semibold text-slate-500">Otras líneas:</span>
-                <div className="flex flex-wrap items-center gap-1">
-                  {EXTRA_CONCEPT_PILLS.map((sp) => {
-                    const active = activeConcept === sp.id;
-                    const count = sportCounts[sp.id] || 0;
+              <RosterInlineFields
+                product={currentProduct}
+                genderModule={genderModule}
+                roster={roster}
+                onUpdateRoster={onUpdateRoster}
+                activeRosterIndex={activeRosterIndex}
+                onSelectRosterIndex={onSelectRosterIndex}
+                onSwitchKitRole={onSwitchKitRole}
+                includeGloves={includeGloves}
+                glovesUnitPrice={glovesDesign?.unitPrice || GLOVE_PAIR_UNIT_PRICE}
+                onToggleIncludeGloves={onToggleIncludeGloves}
+                showStagePreviewBtn={false}
+                maxListHeightClass={isFullStageStep1 ? 'max-h-[42dvh]' : 'max-h-[34dvh]'}
+                onToast={onToast}
+              />
+            </div>
+
+            {/* 1B (Columna derecha): Concepto → Corte → Modelo de Prenda */}
+            <div className="lg:col-span-5 space-y-3">
+              {/* Concepto (Fútbol Protagonista vs Baloncesto + Otras Líneas) */}
+              <div className="p-3 rounded-2xl arza-glass-card space-y-2">
+                <div className="flex items-center justify-between px-0.5">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                    2. Concepto y Corte
+                  </span>
+                  <span className="text-[10px] font-bold text-[#C24100] bg-orange-50 px-2 py-0.5 rounded-full border border-orange-200">
+                    Fútbol Más Popular
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="Concepto deportivo">
+                  <button
+                    type="button"
+                    aria-pressed={activeConcept === 'Fútbol'}
+                    onClick={() => handleSelectConcept('Fútbol')}
+                    className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
+                      activeConcept === 'Fútbol'
+                        ? 'border-2 border-emerald-600 bg-emerald-50/75 shadow-xs'
+                        : 'bg-white/90 text-slate-800 border-slate-200 hover:border-emerald-400'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="text-xs font-black text-slate-900">⚽ Fútbol Pro</div>
+                      <div className="text-[10px] font-semibold text-emerald-800 truncate">
+                        Campo, Dama y Portero
+                      </div>
+                    </div>
+                    {activeConcept === 'Fútbol' && (
+                      <Check className="w-4 h-4 text-emerald-700 shrink-0" aria-hidden="true" />
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    aria-pressed={activeConcept === 'Baloncesto'}
+                    onClick={() => handleSelectConcept('Baloncesto')}
+                    className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
+                      activeConcept === 'Baloncesto'
+                        ? 'border-2 border-emerald-600 bg-emerald-50/75 shadow-xs'
+                        : 'bg-white/90 text-slate-800 border-slate-200 hover:border-emerald-400'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="text-xs font-black text-slate-900">🏀 Baloncesto</div>
+                      <div className="text-[10px] font-semibold text-slate-600 truncate">
+                        Caballero y Dama
+                      </div>
+                    </div>
+                    {activeConcept === 'Baloncesto' && (
+                      <Check className="w-4 h-4 text-emerald-700 shrink-0" aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="Corte anatómico">
+                  <button
+                    type="button"
+                    aria-pressed={!showAllGenders && genderModule === 'men'}
+                    onClick={() => handleToggleGender('men')}
+                    className={`min-h-9 px-3 rounded-xl text-xs font-black border transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                      !showAllGenders && genderModule === 'men'
+                        ? 'arza-btn-glass-green'
+                        : 'bg-white/90 text-slate-700 border-slate-200 hover:border-emerald-400'
+                    }`}
+                  >
+                    <span>♂ Caballero</span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={!showAllGenders && genderModule === 'women'}
+                    onClick={() => handleToggleGender('women')}
+                    className={`min-h-9 px-3 rounded-xl text-xs font-black border transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                      !showAllGenders && genderModule === 'women'
+                        ? 'arza-btn-glass-green'
+                        : 'bg-white/90 text-slate-700 border-slate-200 hover:border-emerald-400'
+                    }`}
+                  >
+                    <span>♀ Dama</span>
+                  </button>
+                </div>
+
+                <div className="flex items-center justify-between gap-1 pt-1 border-t border-slate-200/70">
+                  <button
+                    type="button"
+                    onClick={() => setShowAllGenders((v) => !v)}
+                    className="text-[10px] font-bold text-slate-500 hover:text-slate-900 underline cursor-pointer"
+                  >
+                    {showAllGenders ? 'Solo corte activo' : 'Ver ambos cortes'}
+                  </button>
+                  <div className="flex flex-wrap items-center gap-1">
+                    {EXTRA_CONCEPT_PILLS.map((sp) => {
+                      const active = activeConcept === sp.id;
+                      const count = sportCounts[sp.id] || 0;
+                      return (
+                        <button
+                          key={sp.id}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() =>
+                            sp.id === 'all' ? setConceptOverride('all') : handleSelectConcept(sp.id)
+                          }
+                          className={`px-2 min-h-6 rounded-full text-[10px] font-bold transition-all cursor-pointer border inline-flex items-center gap-1 ${
+                            active
+                              ? 'bg-[#111111] text-white border-[#111111]'
+                              : 'bg-white/80 text-slate-700 border-slate-200 hover:border-slate-400'
+                          }`}
+                        >
+                          <span>{sp.label}</span>
+                          {sp.id === 'all' && <span className="font-mono text-[9px]">({count})</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              {/* Modelo de Prenda */}
+              <div className="p-3 rounded-2xl arza-glass-card space-y-2">
+                <div className="flex items-center justify-between px-0.5">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                    3. Modelo de Prenda ({step1Products.length})
+                  </span>
+                  <span className="text-[10px] font-mono text-emerald-700 font-bold truncate max-w-[190px]">
+                    {currentProduct?.shortName} · ${activeClubMinPrice.toFixed(2)}+
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 gap-1.5 max-h-[260px] overflow-y-auto pr-0.5">
+                  {step1Products.map((prod) => {
+                    const isSel = prod.id === design.productModelId;
+                    const media = getProductMedia(prod.id);
                     return (
-                      <button
-                        key={sp.id}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() =>
-                          sp.id === 'all' ? setConceptOverride('all') : handleSelectConcept(sp.id)
-                        }
-                        className={`px-2 min-h-6 rounded-full text-[10px] font-bold transition-all cursor-pointer border inline-flex items-center gap-1 ${
-                          active
-                            ? 'bg-[#111111] text-white border-[#111111]'
-                            : 'bg-white/80 text-slate-700 border-slate-200 hover:border-slate-400'
+                      <div
+                        key={prod.id}
+                        className={`rounded-2xl transition-all border ${
+                          isSel
+                            ? 'border-2 border-emerald-600 bg-emerald-50/60 shadow-xs'
+                            : 'bg-white/90 border-slate-200 hover:border-emerald-400'
                         }`}
                       >
-                        <span>{sp.label}</span>
-                        {sp.id === 'all' && <span className="font-mono text-[9px]">({count})</span>}
-                      </button>
+                        <button
+                          type="button"
+                          aria-pressed={isSel}
+                          onClick={() => {
+                            onSwitchProduct(prod.id);
+                            onToast?.(`${prod.shortName || prod.name} seleccionado`);
+                          }}
+                          className="w-full p-2.5 text-left cursor-pointer flex items-center gap-2.5"
+                        >
+                          <ProductThumb product={prod} className="w-11 h-11 rounded-xl shrink-0" />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="text-[10px] font-semibold text-slate-500">
+                                {prod.sport} · {media.fitLabel}
+                              </span>
+                              {isSel && (
+                                <span className="inline-flex items-center gap-0.5 text-[9px] font-black text-emerald-800 bg-emerald-100 px-1.5 py-0.5 rounded-full">
+                                  <Check className="w-2.5 h-2.5" aria-hidden="true" />
+                                  <span>Activo</span>
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-xs font-black text-slate-900 leading-snug truncate">
+                              {prod.name}
+                            </div>
+                          </div>
+                          <div className="text-right shrink-0">
+                            <div className="text-xs font-black text-slate-900 tabular-nums-pro">
+                              ${prod.basePrice.toFixed(2)}
+                            </div>
+                            <div className="text-[9px] font-semibold text-emerald-700">
+                              Precio base
+                            </div>
+                          </div>
+                        </button>
+                      </div>
                     );
                   })}
                 </div>
-              </div>
-            </div>
-
-            {/* 1B: Corte Anatómico (Caballero / Dama) */}
-            <div className="p-2.5 rounded-2xl arza-glass-card space-y-1.5">
-              <div className="flex items-center justify-between px-0.5">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
-                  2. Corte Anatómico
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setShowAllGenders((v) => !v)}
-                  className="text-[10px] font-bold text-slate-500 hover:text-slate-900 underline cursor-pointer"
-                >
-                  {showAllGenders ? 'Solo corte activo' : 'Ver ambos cortes'}
-                </button>
-              </div>
-
-              <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="Corte anatómico">
-                <button
-                  type="button"
-                  aria-pressed={!showAllGenders && genderModule === 'men'}
-                  onClick={() => handleToggleGender('men')}
-                  className={`min-h-9 px-3 rounded-xl text-xs font-black border transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
-                    !showAllGenders && genderModule === 'men'
-                      ? 'arza-btn-glass-green'
-                      : 'bg-white/90 text-slate-700 border-slate-200 hover:border-emerald-400'
-                  }`}
-                >
-                  <span>♂ Caballero</span>
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={!showAllGenders && genderModule === 'women'}
-                  onClick={() => handleToggleGender('women')}
-                  className={`min-h-9 px-3 rounded-xl text-xs font-black border transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
-                    !showAllGenders && genderModule === 'women'
-                      ? 'arza-btn-glass-green'
-                      : 'bg-white/90 text-slate-700 border-slate-200 hover:border-emerald-400'
-                  }`}
-                >
-                  <span>♀ Dama</span>
-                </button>
-              </div>
-            </div>
-
-            {/* 1C: Agregar Jugadores y Portero (Manga Larga) */}
-            <div className="p-3 rounded-2xl arza-glass-card border border-emerald-200/90 space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="text-xs font-black text-slate-900">
-                    3. {isSoccerProduct ? 'Jugadores y Portero' : 'Lista de Integrantes y Tallas'}
-                  </div>
-                  <div className="text-[10px] font-semibold text-slate-600">
-                    {currentTierLabel} · ${unitPrice.toFixed(2)} USD c/u
-                  </div>
-                </div>
-                <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-950 text-[10px] font-black tabular-nums-pro shrink-0">
-                  {totalUnits} {totalUnits === 1 ? 'prenda' : 'prendas'}
-                </span>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => addQuickRosterPlayer('Jugador')}
-                  className="flex-1 min-h-8 px-2.5 rounded-xl bg-white hover:bg-emerald-50 border border-slate-300 hover:border-emerald-500 text-slate-900 text-[11px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
-                  <span>+ Jugador</span>
-                </button>
-                {isSoccerProduct && (
-                  <button
-                    type="button"
-                    onClick={() => addQuickRosterPlayer('Portero')}
-                    className="flex-1 min-h-8 px-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-950 text-[11px] font-black inline-flex items-center justify-center gap-1 cursor-pointer"
-                  >
-                    <Plus className="w-3.5 h-3.5 text-[#C24100]" aria-hidden="true" />
-                    <span>+ Portero M.L.</span>
-                  </button>
-                )}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-1">
-                {orderedRoster.slice(0, 6).map((item) => (
-                  <span
-                    key={item.row.id || item.origIdx}
-                    className={`inline-flex items-center rounded-lg text-[10px] font-bold border overflow-hidden ${
-                      item.origIdx === activeRosterIndex
-                        ? 'bg-[#111111] text-white border-[#111111]'
-                        : item.isKeeper
-                        ? 'bg-amber-50 text-amber-950 border-amber-300'
-                        : 'bg-white text-slate-700 border-slate-200'
-                    }`}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onSelectRosterIndex?.(item.origIdx);
-                        if (isSoccerProduct) {
-                          onSwitchKitRole?.(item.isKeeper ? 'goalkeeper' : 'field');
-                        }
-                      }}
-                      className="px-2 py-0.5 cursor-pointer"
-                    >
-                      {item.displayLabel} · {item.row.size || 'L'}
-                    </button>
-                    {roster.length > 1 && (
-                      <button
-                        type="button"
-                        aria-label={`Quitar ${item.displayLabel}`}
-                        onClick={() => removeQuickRosterPlayer(item.origIdx)}
-                        className="px-1.5 py-0.5 opacity-65 hover:opacity-100 border-l border-current/20 cursor-pointer"
-                      >
-                        ×
-                      </button>
-                    )}
-                  </span>
-                ))}
-                {orderedRoster.length > 6 && (
-                  <span className="text-[10px] font-bold text-slate-500 px-1">
-                    +{orderedRoster.length - 6} más
-                  </span>
-                )}
-              </div>
-
-              {isSoccerProduct && rosterComposition.keeperUnits > 0 && (
-                <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-amber-50/75 border border-amber-200">
-                  <label
-                    htmlFor={glovesToggleId}
-                    className="text-[11px] font-bold text-amber-950 cursor-pointer select-none flex-1"
-                  >
-                    Incluir Guantes 3D de Portero (${GLOVE_PAIR_UNIT_PRICE} USD)
-                  </label>
-                  <input
-                    id={glovesToggleId}
-                    type="checkbox"
-                    checked={includeGloves}
-                    onChange={(e) => onToggleIncludeGloves?.(e.target.checked)}
-                    className="w-4 h-4 accent-[#fa5400] cursor-pointer shrink-0"
-                  />
-                </div>
-              )}
-
-              <button
-                type="button"
-                id="btn-open-roster-modal"
-                onClick={onOpenRosterModal}
-                className="w-full min-h-9 px-3 rounded-xl arza-pill-glass-green text-[11px] font-black inline-flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                <Users className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span>
-                  {isSoccerProduct
-                    ? 'Editar Lista, Nombres, Tallas y Portero →'
-                    : 'Editar Nombres, Números y Tallas →'}
-                </span>
-              </button>
-            </div>
-
-            {/* 1D: Elegir Modelo de Prenda (filtrado al concepto y corte seleccionados) */}
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between px-0.5">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
-                  4. Modelo de Prenda ({step1Products.length})
-                </span>
-                <span className="text-[10px] font-mono text-emerald-700 font-bold truncate max-w-[190px]">
-                  {currentProduct?.shortName} · ${activeClubMinPrice.toFixed(2)}+
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 gap-1.5 max-h-[195px] overflow-y-auto pr-0.5">
-                {step1Products.map((prod) => {
-                  const isSel = prod.id === design.productModelId;
-                  const media = getProductMedia(prod.id);
-                  return (
-                    <div
-                      key={prod.id}
-                      className={`rounded-2xl transition-all border ${
-                        isSel
-                          ? 'border-2 border-emerald-600 bg-emerald-50/60 shadow-xs'
-                          : 'bg-white/90 border-slate-200 hover:border-emerald-400'
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        aria-pressed={isSel}
-                        onClick={() => {
-                          onSwitchProduct(prod.id);
-                          onToast?.(`${prod.shortName || prod.name} seleccionado`);
-                        }}
-                        className="w-full p-2.5 text-left cursor-pointer flex items-center gap-2.5"
-                      >
-                        <ProductThumb product={prod} className="w-11 h-11 rounded-xl shrink-0" />
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="text-[10px] font-semibold text-slate-500">
-                              {prod.sport} · {media.fitLabel}
-                            </span>
-                            {isSel && (
-                              <span className="inline-flex items-center gap-0.5 text-[9px] font-black text-emerald-800 bg-emerald-100 px-1.5 py-0.5 rounded-full">
-                                <Check className="w-2.5 h-2.5" aria-hidden="true" />
-                                <span>Activo</span>
-                              </span>
-                            )}
-                          </div>
-                          <div className="text-xs font-black text-slate-900 leading-snug truncate">
-                            {prod.name}
-                          </div>
-                        </div>
-                        <div className="text-right shrink-0">
-                          <div className="text-xs font-black text-slate-900 tabular-nums-pro">
-                            ${prod.basePrice.toFixed(2)}
-                          </div>
-                          <div className="text-[9px] font-semibold text-emerald-700">
-                            Precio base
-                          </div>
-                        </div>
-                      </button>
-                    </div>
-                  );
-                })}
               </div>
             </div>
           </div>
@@ -2728,7 +2621,7 @@ export default function GuidedStepWizardPanel({
             >
               <span>
                 {wizardStep === 1
-                  ? 'Siguiente: Elegir Diseño'
+                  ? 'Siguiente: Abrir Modelador 3D'
                   : wizardStep === 2
                   ? 'Siguiente: Elegir Colores'
                   : 'Siguiente: Logos y Pedido'}
@@ -2759,7 +2652,7 @@ export default function GuidedStepWizardPanel({
             </>
           )}
         </div>
-        {onSwitchToProMode && (
+        {onSwitchToProMode && wizardStep >= 2 && (
           <button
             type="button"
             id="btn-switch-to-pro-mode"
@@ -2827,7 +2720,7 @@ export default function GuidedStepWizardPanel({
                   {isBack
                     ? `Tus cambios actuales se mantendrán guardados. Puedes regresar a «${targetMeta.shortLabel}» para modificarlos o quedarte aquí.`
                     : wizardStep === 1
-                    ? `Confirma si ya te quedas definitivamente con «${currentProduct?.name || currentProduct?.shortName}» (${activeProductMedia.fitLabel}) o si deseas cambiar de modelo antes de seguir.`
+                    ? `Confirma tu lista de ${totalUnits} prenda(s) y si ya te quedas definitivamente con «${currentProduct?.name || currentProduct?.shortName}» (${activeProductMedia.fitLabel}) para abrir el modelador 3D, o si prefieres cambiarlo.`
                     : `Revisa cómo luce tu diseño en el visor 3D. Si todo se ve correcto, autoriza el cambio a «${targetMeta.shortLabel}».`}
                 </p>
               </div>
@@ -2911,7 +2804,7 @@ export default function GuidedStepWizardPanel({
                   {isBack
                     ? `Sí, regresar al Paso ${pendingStepConfirm.targetStep}`
                     : wizardStep === 1
-                    ? 'Sí, quedarme con este modelo'
+                    ? 'Sí, abrir Modelador 3D'
                     : 'Sí, siguiente paso'}
                 </button>
               </div>
