@@ -1,5 +1,5 @@
-import React from 'react';
-import { Type, Hash, Sparkles, Sliders, Check } from 'lucide-react';
+import React, { useId } from 'react';
+import { Type, Hash, Check } from 'lucide-react';
 
 const ATHLETIC_FONTS = [
   {
@@ -32,17 +32,6 @@ const ATHLETIC_FONTS = [
   },
 ];
 
-const COLOR_PRESETS = [
-  '#FFFFFF',
-  '#0F172A',
-  '#FACC15',
-  '#DC2626',
-  '#085DBF',
-  '#16A34A',
-  '#EA580C',
-  '#FFFDD0',
-];
-
 export default function TypographyDorsalCard({
   playerNumber = '10',
   onChangeNumber,
@@ -65,6 +54,7 @@ export default function TypographyDorsalCard({
   nameCurveAngle = 0,
   onChangeNameCurve,
 }) {
+  const uid = useId();
   return (
     <div className="space-y-6">
       {/* 1. Recuadro de Dorsal Principal (Número) */}
@@ -98,10 +88,11 @@ export default function TypographyDorsalCard({
         {/* Input de Número y Vista Previa Rápida */}
         <div className="flex items-center gap-3">
           <div className="flex-1">
-            <label className="block text-[11px] font-semibold text-slate-400 mb-1">
+            <label htmlFor={`${uid}-num`} className="block text-[11px] font-semibold text-slate-400 mb-1">
               Dígito del Dorsal
             </label>
             <input
+              id={`${uid}-num`}
               type="text"
               maxLength={3}
               value={playerNumber}
@@ -194,10 +185,11 @@ export default function TypographyDorsalCard({
 
         <div className="space-y-3">
           <div>
-            <label className="block text-[11px] font-semibold text-slate-400 mb-1">
+            <label htmlFor={`${uid}-name`} className="block text-[11px] font-semibold text-slate-400 mb-1">
               Nombre o Apellido
             </label>
             <input
+              id={`${uid}-name`}
               type="text"
               maxLength={16}
               value={playerName}
@@ -210,11 +202,13 @@ export default function TypographyDorsalCard({
           {/* Curvatura de Texto en Arco */}
           <div className="space-y-1">
             <div className="flex items-center justify-between text-[11px] text-slate-400">
-              <span>Arco de Curvatura</span>
+              <label htmlFor={`${uid}-curve`}>Arco de Curvatura</label>
               <span className="font-mono text-emerald-400">{nameCurveAngle}°</span>
             </div>
             <input
+              id={`${uid}-curve`}
               type="range"
+              aria-label="Arco de curvatura"
               min={-30}
               max={30}
               step={5}

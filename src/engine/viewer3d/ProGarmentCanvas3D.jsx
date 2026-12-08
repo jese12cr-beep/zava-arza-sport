@@ -35,7 +35,7 @@ const CAMERA_PRESETS = {
 export default function ProGarmentCanvas3D({
   patternSvgPath = '/assets/patterns/atletiq_pro_01.svg',
   colorZoneMap = {},
-  playerName = 'ATLETIQ',
+  playerName = 'ARZA SPORT',
   playerNumber = '10',
   frontNumberActive = false,
   fontFamily = 'Impact, sans-serif',
@@ -393,7 +393,7 @@ export default function ProGarmentCanvas3D({
         <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-slate-950/80 backdrop-blur-md text-white gap-3">
           <div className="w-10 h-10 border-3 border-emerald-500 border-t-transparent rounded-full animate-spin" />
           <span className="text-xs font-bold uppercase tracking-widest text-emerald-400">
-            Cargando Muestreo 3D Pro ATLETIQ...
+            Cargando Muestreo 3D Pro ARZA...
           </span>
         </div>
       )}

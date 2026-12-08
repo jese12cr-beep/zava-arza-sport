@@ -1,16 +1,21 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import HybridStudioWorkspace from './components/studio/HybridStudioWorkspace';
+import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import Navbar from './components/Navbar';
 import IntroLogoReveal from './components/IntroLogoReveal';
+import SiteThemeSubmenu from './components/SiteThemeSubmenu';
 import Hero from './components/Hero';
 import CampaignSections from './components/CampaignSections';
 import Footer from './components/Footer';
-import CartDrawer from './components/CartDrawer';
 import OrderQuoteModal from './components/OrderQuoteModal';
 import SizeGuideModal from './components/SizeGuideModal';
 import StorefrontInfoModal from './components/StorefrontInfoModal';
 import OrderTrackingModal from './components/OrderTrackingModal';
 import UserDesignGalleryModal from './components/studio/UserDesignGalleryModal';
+import {
+  SITE_THEME_LOCKED_KEY,
+  SITE_THEME_PALETTES,
+  SITE_THEME_STORAGE_KEY,
+  applySiteThemeVars,
+} from './data/siteThemes';
 import { loadUserGallery } from './utils/userGalleryStore';
 import {
   extractDesignColorSpecs,
@@ -28,6 +33,10 @@ import {
   createDefaultGlovesDesign,
   summarizeRosterComposition,
 } from './engine/core/designStore';
+
+const HybridStudioWorkspace = lazy(() => import('./components/studio/HybridStudioWorkspace'));
+const CartDrawer = lazy(() => import('./components/CartDrawer'));
+const CART_STORAGE_KEY = 'arza_cart_items_v1';
 
 function createInitialKitSnapshot() {
   const designsByProduct = {};
@@ -56,8 +65,50 @@ export default function App() {
   });
   const [showIntroReveal, setShowIntroReveal] = useState(() => {
     if (typeof window === 'undefined') return false;
-    return !window.location.hash.startsWith('#studio');
+    if (window.location.hash.startsWith('#studio')) return false;
+    try {
+      if (window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) return false;
+      if (window.sessionStorage?.getItem('arza_intro_seen') === '1') return false;
+    } catch {}
+    return true;
   });
+  const [activeSiteThemeId, setActiveSiteThemeId] = useState(() => {
+    try {
+      return localStorage.getItem(SITE_THEME_STORAGE_KEY) || SITE_THEME_PALETTES[0].id;
+    } catch {
+      return SITE_THEME_PALETTES[0].id;
+    }
+  });
+  const [isThemeSubmenuLocked, setIsThemeSubmenuLocked] = useState(() => {
+    try {
+      return localStorage.getItem(SITE_THEME_LOCKED_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [siteThemeNotice, setSiteThemeNotice] = useState('');
+
+  useEffect(() => {
+    applySiteThemeVars(activeSiteThemeId);
+  }, [activeSiteThemeId]);
+
+  const handleSelectSiteTheme = useCallback((themeId) => {
+    setActiveSiteThemeId(themeId);
+    try {
+      localStorage.setItem(SITE_THEME_STORAGE_KEY, themeId);
+    } catch {}
+  }, []);
+
+  const handleLockAndRemoveThemeSubmenu = useCallback(() => {
+    const selected = applySiteThemeVars(activeSiteThemeId);
+    try {
+      localStorage.setItem(SITE_THEME_STORAGE_KEY, activeSiteThemeId);
+      localStorage.setItem(SITE_THEME_LOCKED_KEY, '1');
+    } catch {}
+    setIsThemeSubmenuLocked(true);
+    setSiteThemeNotice(`Paleta «${selected.name}» fijada y submenú quitado.`);
+    setTimeout(() => setSiteThemeNotice(''), 3200);
+  }, [activeSiteThemeId]);
 
   useEffect(() => {
     const handleHash = () => {
@@ -113,7 +164,34 @@ export default function App() {
   const [roster, setRoster] = useState(INITIAL_TEAM_ROSTER);
   const [artworkRegistry, setArtworkRegistry] = useState({});
 
-  const [cartItems, setCartItems] = useState([]);
+  const [cartItems, setCartItems] = useState(() => {
+    try {
+      const raw = localStorage.getItem(CART_STORAGE_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cartItems));
+    } catch {
+      try {
+        const compact = cartItems.map((it) => {
+          const copy = { ...it };
+          delete copy.topDesign;
+          delete copy.bottomDesign;
+          delete copy.goalkeeperFullDesign;
+          delete copy.glovesFullDesign;
+          return copy;
+        });
+        localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(compact));
+      } catch {}
+    }
+  }, [cartItems]);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isQuoteModalOpen, setIsQuoteModalOpen] = useState(false);
   const [sizeGuideState, setSizeGuideState] = useState({ open: false, tab: 'sizes' });
@@ -311,7 +389,60 @@ export default function App() {
     }));
   }, []);
 
-  // Atajos globales de teclado Ctrl+Z / Ctrl+Y idénticos a Owayo
+  // Decodificar enlaces compartidos (`#studio?share=...`) para restaurar colores, prenda y jugador
+  useEffect(() => {
+    const applyShareFromHash = () => {
+      const hash = window.location.hash || '';
+      const qIdx = hash.indexOf('?share=');
+      if (qIdx < 0) return;
+      try {
+        const token = hash.slice(qIdx + 7).split('&')[0];
+        const data = JSON.parse(atob(decodeURIComponent(token)));
+        const validProd = ENGINE_PRODUCTS.find((p) => p.id === data?.p);
+        if (validProd) {
+          pushSnapshot((snap) => {
+            const base =
+              snap.designsByProduct[validProd.id] || createDefaultDesignForProduct(validProd.id);
+            const nextZones = { ...base.colorZones };
+            if (data.c1) nextZones.primary = { ...nextZones.primary, hex: data.c1 };
+            if (data.c2) nextZones.secondary = { ...nextZones.secondary, hex: data.c2 };
+            if (data.c3) {
+              nextZones.accents = { ...nextZones.accents, hex: data.c3 };
+              nextZones.collar = { ...nextZones.collar, hex: data.c3 };
+            }
+            return {
+              ...snap,
+              activeKitRole: 'field',
+              activeProductId: validProd.id,
+              designsByProduct: {
+                ...snap.designsByProduct,
+                [validProd.id]: { ...base, colorZones: nextZones },
+              },
+            };
+          }, false);
+        }
+        if (data?.name || data?.num) {
+          setRoster((prev) =>
+            prev.map((r, i) =>
+              i === 0
+                ? {
+                    ...r,
+                    ...(data.name ? { name: String(data.name).slice(0, 18) } : {}),
+                    ...(data.num ? { number: String(data.num).slice(0, 3) } : {}),
+                  }
+                : r
+            )
+          );
+        }
+        setStudioInitialStep(2);
+      } catch {}
+    };
+    applyShareFromHash();
+    window.addEventListener('hashchange', applyShareFromHash);
+    return () => window.removeEventListener('hashchange', applyShareFromHash);
+  }, [pushSnapshot]);
+
+  // Atajos globales de teclado Ctrl+Z / Ctrl+Y
   useEffect(() => {
     const onKeyDown = (e) => {
       const tag = document.activeElement?.tagName;
@@ -537,41 +668,57 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-white text-neutral-900">
-      {appMode === 'storefront' && showIntroReveal && (
+    <div className="min-h-screen bg-[var(--arza-bg,#ffffff)] text-[var(--arza-ink,#111111)]">
+      {showIntroReveal && appMode === 'storefront' && (
         <IntroLogoReveal onComplete={() => setShowIntroReveal(false)} />
       )}
+      {siteThemeNotice && (
+        <div
+          role="status"
+          className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-[var(--arza-primary,#111111)] text-[var(--arza-primary-ink,#ffffff)] text-xs font-bold shadow-lg"
+        >
+          {siteThemeNotice}
+        </div>
+      )}
       {appMode === 'studio' ? (
-        <HybridStudioWorkspace
-          design={design}
-          goalkeeperDesign={goalkeeperDesign}
-          glovesDesign={glovesDesign}
-          activeKitRole={activeKitRole}
-          includeGloves={includeGloves}
-          onSwitchKitRole={handleSwitchKitRole}
-          onCommitGlovesDesign={handleCommitGlovesDesign}
-          onToggleIncludeGloves={handleToggleIncludeGloves}
-          designsByProduct={currentSnapshot.designsByProduct}
-          onSwitchProduct={handleSwitchProduct}
-          onSyncPairedColors={handleSyncPairedColors}
-          onCommitDesign={handleCommitDesign}
-          canUndo={historyIdx > 0}
-          canRedo={historyIdx < history.length - 1}
-          onUndo={handleUndo}
-          onRedo={handleRedo}
-          roster={roster}
-          onUpdateRoster={setRoster}
-          artworkRegistry={artworkRegistry}
-          onRegisterArtwork={handleRegisterArtwork}
-          onOpenQuoteModal={() => setIsQuoteModalOpen(true)}
-          onFinishOrderToCheckout={handleFinishOrderToCheckout}
-          onOpenCart={() => setIsCartOpen(true)}
-          cartCount={cartItems.length}
-          onSwitchToStorefront={() => switchMode('storefront')}
-          initialStep={studioInitialStep}
-        />
+        <Suspense
+          fallback={
+            <div className="h-dvh flex items-center justify-center bg-slate-50 text-slate-700 text-sm font-bold">
+              Cargando personalizador ARZA SPORT...
+            </div>
+          }
+        >
+          <HybridStudioWorkspace
+            design={design}
+            goalkeeperDesign={goalkeeperDesign}
+            glovesDesign={glovesDesign}
+            activeKitRole={activeKitRole}
+            includeGloves={includeGloves}
+            onSwitchKitRole={handleSwitchKitRole}
+            onCommitGlovesDesign={handleCommitGlovesDesign}
+            onToggleIncludeGloves={handleToggleIncludeGloves}
+            designsByProduct={currentSnapshot.designsByProduct}
+            onSwitchProduct={handleSwitchProduct}
+            onSyncPairedColors={handleSyncPairedColors}
+            onCommitDesign={handleCommitDesign}
+            canUndo={historyIdx > 0}
+            canRedo={historyIdx < history.length - 1}
+            onUndo={handleUndo}
+            onRedo={handleRedo}
+            roster={roster}
+            onUpdateRoster={setRoster}
+            artworkRegistry={artworkRegistry}
+            onRegisterArtwork={handleRegisterArtwork}
+            onOpenQuoteModal={() => setIsQuoteModalOpen(true)}
+            onFinishOrderToCheckout={handleFinishOrderToCheckout}
+            onOpenCart={() => setIsCartOpen(true)}
+            cartCount={cartItems.length}
+            onSwitchToStorefront={() => switchMode('storefront')}
+            initialStep={studioInitialStep}
+          />
+        </Suspense>
       ) : (
-        <div className="arza-storefront-wrap flex flex-col min-h-screen bg-white">
+        <div className="arza-storefront-wrap flex flex-col min-h-screen bg-[var(--arza-bg,#ffffff)]">
           <Navbar
             cartCount={cartItems.length}
             onOpenCart={() => setIsCartOpen(true)}
@@ -584,7 +731,14 @@ export default function App() {
             onOpenOrderTracking={() => setTrackingState({ open: true, folio: '' })}
             onSelectCategory={handleSelectCatalogCategory}
           />
-          <main className="flex-1 w-full bg-white">
+          {!isThemeSubmenuLocked && (
+            <SiteThemeSubmenu
+              activeThemeId={activeSiteThemeId}
+              onSelectTheme={handleSelectSiteTheme}
+              onLockAndRemove={handleLockAndRemoveThemeSubmenu}
+            />
+          )}
+          <main className="flex-1 w-full bg-[var(--arza-bg,#ffffff)]">
             <Hero
               onOpenQuoteModal={() => setIsQuoteModalOpen(true)}
               onStartDesigning={(productId) => {
@@ -612,22 +766,26 @@ export default function App() {
         </div>
       )}
 
-      <CartDrawer
-        isOpen={isCartOpen}
-        onClose={() => setIsCartOpen(false)}
-        items={cartItems}
-        artworkRegistry={artworkRegistry}
-        onRemoveItem={(id) => setCartItems((prev) => prev.filter((x) => x.cartId !== id))}
-        onClearCart={() => setCartItems([])}
-        onOpenQuoteModal={() => {
-          setIsCartOpen(false);
-          setIsQuoteModalOpen(true);
-        }}
-        onOpenOrderTracking={(folio = '') => {
-          setIsCartOpen(false);
-          setTrackingState({ open: true, folio });
-        }}
-      />
+      {isCartOpen && (
+        <Suspense fallback={null}>
+          <CartDrawer
+            isOpen={isCartOpen}
+            onClose={() => setIsCartOpen(false)}
+            items={cartItems}
+            artworkRegistry={artworkRegistry}
+            onRemoveItem={(id) => setCartItems((prev) => prev.filter((x) => x.cartId !== id))}
+            onClearCart={() => setCartItems([])}
+            onOpenQuoteModal={() => {
+              setIsCartOpen(false);
+              setIsQuoteModalOpen(true);
+            }}
+            onOpenOrderTracking={(folio = '') => {
+              setIsCartOpen(false);
+              setTrackingState({ open: true, folio });
+            }}
+          />
+        </Suspense>
+      )}
 
       <OrderQuoteModal
         isOpen={isQuoteModalOpen}

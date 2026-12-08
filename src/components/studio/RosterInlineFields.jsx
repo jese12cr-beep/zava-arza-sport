@@ -100,7 +100,9 @@ export default function RosterInlineFields({
       <div className="p-2.5 sm:p-3 rounded-2xl bg-slate-50 border border-slate-200/90 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5 text-xs">
           <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-950 font-black tabular-nums-pro">
-            {isSoccerProduct ? `${totals.playerUnits} Jugadores` : `${totals.totalUnits} Prendas`}
+            {isSoccerProduct
+              ? `${totals.playerUnits} ${totals.playerUnits === 1 ? 'Jugador' : 'Jugadores'}`
+              : `${totals.totalUnits} ${totals.totalUnits === 1 ? 'Prenda' : 'Prendas'}`}
           </span>
           {isSoccerProduct && (
             <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-950 border border-amber-300 font-black tabular-nums-pro">
@@ -167,15 +169,15 @@ export default function RosterInlineFields({
         </div>
       )}
 
-      {/* Lista minimalista en 1 sola hilera: Participante | Nombre | Nº | Talla | Rol | Vista/Quitar */}
-      <div className={`space-y-1.5 ${maxListHeightClass} overflow-y-auto pr-0.5`}>
-        <div className="flex items-center gap-1.5 px-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-          <span className="w-20 sm:w-24 shrink-0">Participante</span>
+      {/* Lista responsiva: apila limpio en 390px y mantiene 1 sola hilera compacta en pantallas >=640px */}
+      <div className={`space-y-2 sm:space-y-1.5 ${maxListHeightClass} overflow-y-auto pr-0.5`}>
+        <div className="hidden sm:flex items-center gap-1.5 px-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+          <span className="w-20 lg:w-24 shrink-0">Participante</span>
           <span className="flex-1">Nombre</span>
-          <span className="w-12 sm:w-14 shrink-0 text-center">Nº</span>
-          <span className="w-[64px] sm:w-[70px] shrink-0">Talla</span>
-          {isSoccerProduct && <span className="w-[82px] sm:w-[90px] shrink-0 text-center">Rol</span>}
-          <span className="w-10 shrink-0 text-right">{showStagePreviewBtn ? 'Vista' : 'Quitar'}</span>
+          <span className="w-14 shrink-0 text-center">Nº</span>
+          <span className="w-[70px] shrink-0">Talla</span>
+          {isSoccerProduct && <span className="w-[90px] shrink-0 text-center">Rol</span>}
+          <span className="w-16 shrink-0 text-right">{showStagePreviewBtn ? 'Vista' : 'Quitar'}</span>
         </div>
 
         {orderedRoster.map(({ row, origIdx, isKeeper, displayLabel }) => {
@@ -183,7 +185,7 @@ export default function RosterInlineFields({
           return (
             <div
               key={row.id || origIdx}
-              className={`flex items-center gap-1.5 p-2 rounded-xl border transition-colors ${
+              className={`flex flex-wrap sm:flex-nowrap items-center gap-2 sm:gap-1.5 p-2.5 sm:p-2 rounded-xl border transition-colors ${
                 isKeeper
                   ? 'bg-amber-50/75 border-amber-300'
                   : isPreviewed
@@ -192,7 +194,7 @@ export default function RosterInlineFields({
               }`}
             >
               <span
-                className={`w-20 sm:w-24 shrink-0 text-[11px] font-black truncate ${
+                className={`order-1 w-24 sm:w-20 lg:w-24 shrink-0 text-[11px] font-black truncate ${
                   isKeeper ? 'text-[#C24100]' : 'text-slate-700'
                 }`}
               >
@@ -212,86 +214,10 @@ export default function RosterInlineFields({
                   )
                 }
                 placeholder="En blanco"
-                className="flex-1 min-w-0 px-2 h-9 rounded-lg bg-white border border-slate-300 text-xs font-extrabold uppercase text-slate-900 placeholder:normal-case placeholder:font-medium placeholder:text-slate-400"
+                className="order-2 flex-1 min-w-[125px] sm:min-w-0 px-2.5 h-10 sm:h-9 rounded-lg bg-white border border-slate-300 text-xs font-extrabold uppercase text-slate-900 placeholder:normal-case placeholder:font-medium placeholder:text-slate-400"
               />
 
-              <input
-                type="text"
-                inputMode="numeric"
-                maxLength={3}
-                aria-label={`Número ${displayLabel}`}
-                value={row.number || ''}
-                onFocus={() => onSelectRosterIndex?.(origIdx)}
-                onChange={(e) =>
-                  onUpdateRoster?.(
-                    roster.map((r, i) =>
-                      i === origIdx ? { ...r, number: e.target.value.slice(0, 3) } : r
-                    )
-                  )
-                }
-                placeholder="Nº"
-                className="w-12 sm:w-14 h-9 px-1 rounded-lg bg-white border border-slate-300 text-xs font-black text-center text-slate-900 placeholder:font-semibold placeholder:text-slate-400 shrink-0"
-              />
-
-              <select
-                aria-label={`Talla ${displayLabel}`}
-                value={row.size || 'L'}
-                onChange={(e) =>
-                  onUpdateRoster?.(
-                    roster.map((r, i) => (i === origIdx ? { ...r, size: e.target.value } : r))
-                  )
-                }
-                className="w-[64px] sm:w-[70px] px-1 h-9 rounded-lg bg-white border border-slate-300 text-xs font-bold text-slate-900 shrink-0 cursor-pointer"
-              >
-                {ROSTER_SIZE_OPTIONS.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-              </select>
-
-              {isSoccerProduct && (
-                <div className="w-[82px] sm:w-[90px] shrink-0 inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
-                  <button
-                    type="button"
-                    aria-pressed={!isKeeper}
-                    onClick={() => {
-                      onUpdateRoster?.(
-                        roster.map((r, i) => (i === origIdx ? { ...r, role: 'Jugador' } : r))
-                      );
-                      onSwitchKitRole?.('field', origIdx);
-                      onSelectRosterIndex?.(origIdx);
-                    }}
-                    className={`flex-1 py-1.5 rounded-md text-[10px] font-bold cursor-pointer ${
-                      !isKeeper ? 'bg-[#111111] text-white' : 'text-slate-600'
-                    }`}
-                  >
-                    Jug.
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={isKeeper}
-                    onClick={() => {
-                      onUpdateRoster?.(
-                        roster.map((r, i) =>
-                          i === origIdx
-                            ? { ...r, role: 'Portero', gloveSize: r.gloveSize || '9' }
-                            : r
-                        )
-                      );
-                      onSwitchKitRole?.('goalkeeper', origIdx);
-                      onSelectRosterIndex?.(origIdx);
-                    }}
-                    className={`flex-1 py-1.5 rounded-md text-[10px] font-bold cursor-pointer ${
-                      isKeeper ? 'bg-[#C24100] text-white' : 'text-slate-600'
-                    }`}
-                  >
-                    Port.
-                  </button>
-                </div>
-              )}
-
-              <div className="w-10 shrink-0 flex items-center justify-end gap-1">
+              <div className="order-3 sm:order-6 shrink-0 flex items-center justify-end gap-1 ml-auto sm:ml-0 sm:w-16">
                 {showStagePreviewBtn && (
                   <button
                     type="button"
@@ -303,7 +229,7 @@ export default function RosterInlineFields({
                         onSwitchKitRole?.(isKeeper ? 'goalkeeper' : 'field');
                       }
                     }}
-                    className={`p-1.5 rounded-lg cursor-pointer ${
+                    className={`min-w-8 min-h-8 sm:min-w-7 sm:min-h-7 p-1.5 rounded-lg inline-flex items-center justify-center cursor-pointer ${
                       isPreviewed
                         ? 'bg-emerald-700 text-white'
                         : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
@@ -323,10 +249,88 @@ export default function RosterInlineFields({
                         onSelectRosterIndex?.(Math.max(0, next.length - 1));
                       }
                     }}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 cursor-pointer"
+                    className="min-w-8 min-h-8 sm:min-w-7 sm:min-h-7 p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 inline-flex items-center justify-center cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
+                )}
+              </div>
+
+              <div className="order-4 w-full sm:w-auto flex items-center gap-1.5 sm:contents">
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={3}
+                  aria-label={`Número ${displayLabel}`}
+                  value={row.number || ''}
+                  onFocus={() => onSelectRosterIndex?.(origIdx)}
+                  onChange={(e) =>
+                    onUpdateRoster?.(
+                      roster.map((r, i) =>
+                        i === origIdx ? { ...r, number: e.target.value.slice(0, 3) } : r
+                      )
+                    )
+                  }
+                  placeholder="Nº"
+                  className="w-16 sm:w-14 h-10 sm:h-9 px-1.5 rounded-lg bg-white border border-slate-300 text-xs font-black text-center text-slate-900 placeholder:font-semibold placeholder:text-slate-400 shrink-0"
+                />
+
+                <select
+                  aria-label={`Talla ${displayLabel}`}
+                  value={row.size || 'L'}
+                  onChange={(e) =>
+                    onUpdateRoster?.(
+                      roster.map((r, i) => (i === origIdx ? { ...r, size: e.target.value } : r))
+                    )
+                  }
+                  className="flex-1 sm:flex-none sm:w-[70px] px-1.5 h-10 sm:h-9 rounded-lg bg-white border border-slate-300 text-xs font-bold text-slate-900 shrink-0 cursor-pointer"
+                >
+                  {ROSTER_SIZE_OPTIONS.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
+
+                {isSoccerProduct && (
+                  <div className="w-[96px] sm:w-[90px] shrink-0 inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200 min-h-9 sm:min-h-8 items-center">
+                    <button
+                      type="button"
+                      aria-pressed={!isKeeper}
+                      onClick={() => {
+                        onUpdateRoster?.(
+                          roster.map((r, i) => (i === origIdx ? { ...r, role: 'Jugador' } : r))
+                        );
+                        onSwitchKitRole?.('field', origIdx);
+                        onSelectRosterIndex?.(origIdx);
+                      }}
+                      className={`flex-1 py-1.5 rounded-md text-[10px] font-bold cursor-pointer ${
+                        !isKeeper ? 'bg-[#111111] text-white' : 'text-slate-600'
+                      }`}
+                    >
+                      Jug.
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={isKeeper}
+                      onClick={() => {
+                        onUpdateRoster?.(
+                          roster.map((r, i) =>
+                            i === origIdx
+                              ? { ...r, role: 'Portero', gloveSize: r.gloveSize || '9' }
+                              : r
+                          )
+                        );
+                        onSwitchKitRole?.('goalkeeper', origIdx);
+                        onSelectRosterIndex?.(origIdx);
+                      }}
+                      className={`flex-1 py-1.5 rounded-md text-[10px] font-bold cursor-pointer ${
+                        isKeeper ? 'bg-[#C24100] text-white' : 'text-slate-600'
+                      }`}
+                    >
+                      Port.
+                    </button>
+                  </div>
                 )}
               </div>
             </div>
@@ -371,20 +375,32 @@ export default function RosterInlineFields({
         </summary>
         {isAdvancedOpen && (
           <div className="mt-3 space-y-3">
-            <div className="roster-table-wrapper rounded-xl border border-slate-200 bg-white">
-              <table className="roster-data-table text-xs text-left">
+            <div
+              tabIndex={0}
+              role="region"
+              aria-label="Opciones avanzadas de corte, cantidad y guantes"
+              className="roster-table-wrapper rounded-xl border border-slate-200 bg-white"
+            >
+              <table
+                className="roster-data-table text-xs text-left"
+                style={{
+                  '--label-2': '"Corte"',
+                  '--label-3': '"Cant."',
+                  '--label-4': '"Guante"',
+                }}
+              >
                 <thead className="bg-slate-50 text-slate-700 text-[10px] uppercase border-b border-slate-200">
                   <tr>
-                    <th className="p-2">Participante</th>
-                    <th className="p-2">Corte</th>
-                    <th className="p-2">Cant.</th>
-                    {isSoccerProduct && includeGloves && <th className="p-2">Guante</th>}
+                    <th scope="col" className="p-2">Participante</th>
+                    <th scope="col" className="p-2">Corte</th>
+                    <th scope="col" className="p-2">Cant.</th>
+                    {isSoccerProduct && includeGloves && <th scope="col" className="p-2">Guante</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {orderedRoster.map(({ row, origIdx, isKeeper, displayLabel }) => (
                     <tr key={row.id || origIdx}>
-                      <td className="p-2 font-bold text-slate-800">{displayLabel}</td>
+                      <th scope="row" className="p-2 font-bold text-slate-800 text-left">{displayLabel}</th>
                       <td className="p-2">
                         <select
                           aria-label={`Corte ${displayLabel}`}

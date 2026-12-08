@@ -295,8 +295,24 @@ export default function GuidedStepWizardPanel({
     const handleNativeClose = () => {
       setPendingStepConfirm(null);
     };
+    const handleBackdropClick = (event) => {
+      if (event.target !== dlg) return;
+      const rect = dlg.getBoundingClientRect();
+      const inside =
+        rect.top <= event.clientY &&
+        event.clientY <= rect.top + rect.height &&
+        rect.left <= event.clientX &&
+        event.clientX <= rect.left + rect.width;
+      if (!inside) dlg.close();
+    };
     dlg.addEventListener('close', handleNativeClose);
-    return () => dlg.removeEventListener('close', handleNativeClose);
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      dlg.addEventListener('click', handleBackdropClick);
+    }
+    return () => {
+      dlg.removeEventListener('close', handleNativeClose);
+      dlg.removeEventListener('click', handleBackdropClick);
+    };
   }, [pendingStepConfirm]);
 
   const handleToggleGender = (targetGender) => {
@@ -848,21 +864,21 @@ export default function GuidedStepWizardPanel({
 
   return (
     <div className="flex flex-col flex-1 min-h-0">
-      {/* Navegación Progresiva en 4 Pasos */}
-      <div className="shrink-0 px-3.5 sm:px-4 pt-2.5 pb-2 border-b border-slate-200/75 bg-white/55 backdrop-blur-md space-y-2">
+      {/* Navegación Progresiva en 4 Pasos (sin recorte horizontal en 390px) */}
+      <div className="shrink-0 px-2.5 sm:px-4 pt-2.5 pb-2 border-b border-slate-200/75 bg-white/55 backdrop-blur-md space-y-2">
         <nav aria-label="Pasos de personalización">
-          <ol className="grid grid-cols-4 gap-1.5" role="list">
+          <ol className="grid grid-cols-4 gap-1 sm:gap-1.5" role="list">
             {WIZARD_STEPS.map((s) => {
               const isActive = s.step === wizardStep;
               const isCompleted = s.step < wizardStep;
               const isAhead = s.step > wizardStep;
               return (
-                <li key={s.step}>
+                <li key={s.step} className="min-w-0">
                   <button
                     type="button"
                     aria-current={isActive ? 'step' : undefined}
                     onClick={() => requestStepTransition(s.step)}
-                    className={`w-full min-h-9 px-1.5 py-1 rounded-xl text-[11px] flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer border ${
+                    className={`w-full min-h-9 px-1 sm:px-1.5 py-1 rounded-xl text-[10px] sm:text-[11px] flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer border overflow-hidden ${
                       isActive
                         ? 'arza-btn-glass-green font-black shadow-xs'
                         : isCompleted
@@ -870,15 +886,15 @@ export default function GuidedStepWizardPanel({
                         : 'bg-white/75 border-slate-200 text-slate-600 hover:border-slate-300 font-semibold'
                     }`}
                   >
-                    <span className="inline-flex items-center gap-1 leading-none">
+                    <span className="inline-flex items-center justify-center gap-1 leading-none max-w-full">
                       {isCompleted ? (
                         <Check className="w-3 h-3 shrink-0" aria-hidden="true" />
                       ) : isAhead ? (
                         <Lock className="w-2.5 h-2.5 text-slate-400 shrink-0" aria-hidden="true" />
                       ) : (
-                        <span className="font-mono text-[10px]">{s.step}</span>
+                        <span className="font-mono text-[10px] shrink-0">{s.step}</span>
                       )}
-                      <span className="truncate">{s.shortLabel}</span>
+                      <span className="truncate min-w-0">{s.shortLabel}</span>
                     </span>
                     {isCompleted && <span className="visually-hidden"> (completado)</span>}
                   </button>
@@ -1036,7 +1052,7 @@ export default function GuidedStepWizardPanel({
                   <button
                     type="button"
                     onClick={() => setShowAllGenders((v) => !v)}
-                    className="text-[10px] font-bold text-slate-500 hover:text-slate-900 underline cursor-pointer"
+                    className="min-h-8 px-2 text-[11px] font-bold text-slate-600 hover:text-slate-950 underline inline-flex items-center cursor-pointer"
                   >
                     {showAllGenders ? 'Solo corte activo' : 'Ver ambos cortes'}
                   </button>
@@ -1281,7 +1297,7 @@ export default function GuidedStepWizardPanel({
                     })}
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2 lg:max-h-[260px] lg:overflow-y-auto lg:pr-1">
+                  <div className="grid grid-cols-2 gap-2">
                     {filteredStep2Designs.map((dMeta) => {
                       const isSel = design.patternId === dMeta.id;
                       const zones = dMeta.baseColors?.length ? dMeta.baseColors : ['A', 'B', 'C'];
@@ -1358,7 +1374,7 @@ export default function GuidedStepWizardPanel({
                             aria-pressed={isSel}
                             onClick={() => {
                               onCommitDesign({ ...design, proCollar: col.id }, true);
-                              onToast?.(`Cuello ${col.label} guardado en ficha`);
+                              onToast?.(`${col.label} guardado en ficha`);
                             }}
                             className={`p-1.5 rounded-xl border text-center transition-all cursor-pointer ${
                               isSel
@@ -1804,7 +1820,7 @@ export default function GuidedStepWizardPanel({
                   <span>Subir tu Escudo o Sponsor</span>
                 </button>
                 <p className="text-[10px] text-slate-500 mt-1">
-                  O arrastra aquí tus imágenes para colocarlas sobre la prenda
+                  O arrastra tus PNG/SVG/JPG — activa el quita-fondo blanco editorial en 1 clic al subirlo
                 </p>
               </div>
 
@@ -1864,7 +1880,7 @@ export default function GuidedStepWizardPanel({
                               type="button"
                               aria-label={`Eliminar ${ld.label}`}
                               onClick={() => onDeleteDecal(ld.id)}
-                              className="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                              className="min-w-8 min-h-8 p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 inline-flex items-center justify-center cursor-pointer"
                             >
                               <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                             </button>
@@ -2670,6 +2686,10 @@ export default function GuidedStepWizardPanel({
         id="wizard-step-confirm-dialog"
         aria-labelledby={confirmTitleId}
         closedby="any"
+        onCancel={(e) => {
+          e.preventDefault();
+          setPendingStepConfirm(null);
+        }}
         className="m-auto w-[min(92vw,420px)] rounded-3xl border border-slate-200 bg-white/95 backdrop:bg-slate-950/45 backdrop:backdrop-blur-xs p-5 shadow-2xl text-slate-900"
       >
         {pendingStepConfirm && (() => {
@@ -2728,20 +2748,31 @@ export default function GuidedStepWizardPanel({
               {!isBack && (
                 <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
                   {wizardStep === 1 && (
-                    <div className="flex items-center justify-between gap-2 text-xs">
-                      <div className="min-w-0">
-                        <div className="font-black text-slate-900 truncate">
-                          {currentProduct?.shortName}
+                    <div className="space-y-1.5 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="font-black text-slate-900 truncate">
+                            {currentProduct?.shortName}
+                          </div>
+                          <div className="text-[11px] text-slate-600">
+                            {isSoccerProduct
+                              ? `${rosterComposition.playerUnits} ${rosterComposition.playerUnits === 1 ? 'Jugador' : 'Jugadores'} · ${rosterComposition.keeperUnits} Portero M.L.`
+                              : `${totalUnits} prendas (${rosterSizeSummary || 'L'})`}
+                          </div>
                         </div>
-                        <div className="text-[11px] text-slate-600">
-                          {isSoccerProduct
-                            ? `${rosterComposition.playerUnits} Jugadores · ${rosterComposition.keeperUnits} Portero M.L.`
-                            : `${totalUnits} prendas (${rosterSizeSummary || 'L'})`}
-                        </div>
+                        <strong className="text-emerald-800 font-black shrink-0 tabular-nums-pro">
+                          ${displayGrandTotal.toFixed(2)} USD
+                        </strong>
                       </div>
-                      <strong className="text-emerald-800 font-black shrink-0 tabular-nums-pro">
-                        ${displayGrandTotal.toFixed(2)} USD
-                      </strong>
+                      {roster.some((r) => !(r?.name || '').trim()) && (
+                        <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1.5 font-medium">
+                          Nota: {roster.filter((r) => !(r?.name || '').trim()).length}{' '}
+                          {roster.filter((r) => !(r?.name || '').trim()).length === 1
+                            ? 'prenda va'
+                            : 'prendas van'}{' '}
+                          sin nombre en espalda (puedes capturarlo ahora o continuar así).
+                        </p>
+                      )}
                     </div>
                   )}
 
@@ -2769,10 +2800,10 @@ export default function GuidedStepWizardPanel({
                   {wizardStep === 3 && (
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[11px] font-bold text-slate-700">
-                        Colores confirmados:
+                        Colores confirmados ({visibleZoneButtons.length}):
                       </span>
                       <div className="flex items-center gap-1.5">
-                        {visibleZoneButtons.slice(0, 4).map((z) => (
+                        {visibleZoneButtons.map((z) => (
                           <span
                             key={z.id}
                             title={`${z.label}: ${z.hex}`}

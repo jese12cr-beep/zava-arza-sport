@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   X,
   Check,
@@ -31,6 +31,39 @@ export default function ProductSelectorModal({
 }) {
   const [selectedSport, setSelectedSport] = useState('all');
   const [selectedGender, setSelectedGender] = useState('all');
+  const dialogRef = useRef(null);
+  const titleId = useId();
+
+  useEffect(() => {
+    const dlg = dialogRef.current;
+    if (!dlg) return;
+    if (isOpen) {
+      if (!dlg.open) dlg.showModal();
+    } else if (dlg.open) {
+      dlg.close();
+    }
+    const handleNativeClose = () => {
+      if (isOpen) onClose?.();
+    };
+    const handleBackdropClick = (event) => {
+      if (event.target !== dlg) return;
+      const rect = dlg.getBoundingClientRect();
+      const inside =
+        rect.top <= event.clientY &&
+        event.clientY <= rect.top + rect.height &&
+        rect.left <= event.clientX &&
+        event.clientX <= rect.left + rect.width;
+      if (!inside) dlg.close();
+    };
+    dlg.addEventListener('close', handleNativeClose);
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      dlg.addEventListener('click', handleBackdropClick);
+    }
+    return () => {
+      dlg.removeEventListener('close', handleNativeClose);
+      dlg.removeEventListener('click', handleBackdropClick);
+    };
+  }, [isOpen, onClose]);
 
   const filteredProducts = useMemo(() => {
     return ENGINE_PRODUCTS.filter((prod) => {
@@ -55,8 +88,6 @@ export default function ProductSelectorModal({
     });
   }, [selectedSport, selectedGender]);
 
-  if (!isOpen) return null;
-
   const handleChoose = (productId) => {
     onSelectProduct(productId);
     if (typeof window !== 'undefined') {
@@ -66,15 +97,18 @@ export default function ProductSelectorModal({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-200"
+    <dialog
+      ref={dialogRef}
+      closedby="any"
+      onCancel={(e) => {
+        e.preventDefault();
+        e.currentTarget?.close();
+        onClose?.();
+      }}
+      aria-labelledby={titleId}
+      className="p-0 w-[min(95vw,64rem)] max-h-[92vh] bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/75 m-auto overflow-hidden backdrop:bg-slate-950/75 backdrop:backdrop-blur-xs"
     >
-      <div 
-        className="relative w-full max-w-5xl max-h-[92vh] bg-white/88 backdrop-blur-xl rounded-3xl shadow-2xl flex flex-col overflow-hidden border border-white/75"
-        onClick={(e) => e.stopPropagation()}
-      >
+      <div className="flex flex-col max-h-[92vh]">
         {/* Cabecera del Selector */}
         <div className="shrink-0 px-5 sm:px-8 py-5 border-b border-white/15 arza-glass-dark text-white flex items-center justify-between">
           <div>
@@ -82,20 +116,20 @@ export default function ProductSelectorModal({
               <ArzaLogo theme="dark" variant="mark" decorative className="h-3.5 w-auto" />
               <span>ARZA SPORT Studio · Grupo Zava</span>
             </div>
-            <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white flex items-center gap-2">
+            <h2 id={titleId} className="text-xl sm:text-2xl font-black tracking-tight text-white flex items-center gap-2">
               <span>Selecciona el Molde Zava a Personalizar</span>
             </h2>
             <p className="text-xs sm:text-sm text-slate-300 mt-0.5">
-              Elige el deporte, corte y género para abrir el configurador en la parte superior con modelado 3D y plantillas 2D de confección.
+              Elige el deporte, corte y género para abrir el configurador con modelado 3D y plantillas 2D de confección.
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
+            aria-label="Cerrar selector de modelos"
             className="p-2 sm:p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
-            title="Cerrar ventana"
           >
-            <X className="w-5 h-5" />
+            <X className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
 
@@ -148,8 +182,7 @@ export default function ProductSelectorModal({
             return (
               <div
                 key={prod.id}
-                onClick={() => handleChoose(prod.id)}
-                className={`group relative bg-white/80 backdrop-blur-md rounded-2xl overflow-hidden border transition-all duration-200 hover:shadow-xl hover:-translate-y-1 flex flex-col cursor-pointer ${
+                className={`group relative bg-white/80 backdrop-blur-md rounded-2xl overflow-hidden border transition-all duration-200 hover:shadow-xl hover:-translate-y-1 flex flex-col ${
                   isCurrent
                     ? 'ring-2 ring-emerald-500 border-emerald-400 shadow-md'
                     : 'border-white/80 hover:border-emerald-400'
@@ -262,6 +295,6 @@ export default function ProductSelectorModal({
           </button>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }

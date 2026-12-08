@@ -1,15 +1,12 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useId } from 'react';
 import { 
   X, 
   Download, 
-  Share2, 
   Sparkles, 
   Check, 
   Copy, 
   Smartphone, 
   Monitor,
-  Flame,
-  Award
 } from 'lucide-react';
 
 const FORMATS = [
@@ -29,29 +26,58 @@ export default function SocialMediaMockupModal({
   const [selectedFormat, setSelectedFormat] = useState('post');
   const [copiedLink, setCopiedLink] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
-  const [renderedImageUrl, setRenderedImageUrl] = useState('');
+  const [snapshotUrl, setSnapshotUrl] = useState('');
+  const dialogRef = useRef(null);
+  const titleId = useId();
+
+  useEffect(() => {
+    const dlg = dialogRef.current;
+    if (!dlg) return;
+    if (isOpen) {
+      if (!dlg.open) dlg.showModal();
+      try {
+        if (typeof canvasSnapshotRef?.current === 'function') {
+          setSnapshotUrl(canvasSnapshotRef.current() || '');
+        } else if (canvasSnapshotRef?.current?.toDataURL) {
+          setSnapshotUrl(canvasSnapshotRef.current.toDataURL('image/png') || '');
+        }
+      } catch (err) {
+        console.warn('Snapshot error:', err);
+      }
+    } else if (dlg.open) {
+      dlg.close();
+    }
+    const handleNativeClose = () => {
+      if (isOpen) onClose?.();
+    };
+    const handleBackdropClick = (event) => {
+      if (event.target !== dlg) return;
+      const rect = dlg.getBoundingClientRect();
+      const inside =
+        rect.top <= event.clientY &&
+        event.clientY <= rect.top + rect.height &&
+        rect.left <= event.clientX &&
+        event.clientX <= rect.left + rect.width;
+      if (!inside) dlg.close();
+    };
+    dlg.addEventListener('close', handleNativeClose);
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      dlg.addEventListener('click', handleBackdropClick);
+    }
+    return () => {
+      dlg.removeEventListener('close', handleNativeClose);
+      dlg.removeEventListener('click', handleBackdropClick);
+    };
+  }, [isOpen, onClose]);
 
   const currentFmt = FORMATS.find((f) => f.id === selectedFormat) || FORMATS[1];
   const primaryHex = design?.colorZones?.primary?.hex || '#FFF0B5';
   const secondaryHex = design?.colorZones?.secondary?.hex || '#0A1A3A';
-  const accentHex = design?.colorZones?.accent?.hex || '#DC2626';
+  const accentHex =
+    design?.colorZones?.accents?.hex || design?.colorZones?.accent?.hex || '#DC2626';
 
-  const teamName = (activePlayer?.name || design?.sampleName || 'ATLETIQ PRO').toUpperCase();
+  const teamName = (activePlayer?.name || design?.sampleName || 'ARZA PRO').toUpperCase();
   const playerNumber = String(activePlayer?.number || design?.sampleNumber || '10');
-
-  if (!isOpen) return null;
-
-  // Obtener la captura 3D actual del canvas WebGL de forma segura
-  let snapshotUrl = '';
-  try {
-    if (typeof canvasSnapshotRef?.current === 'function') {
-      snapshotUrl = canvasSnapshotRef.current();
-    } else if (canvasSnapshotRef?.current?.toDataURL) {
-      snapshotUrl = canvasSnapshotRef.current.toDataURL('image/png');
-    }
-  } catch (err) {
-    console.warn('Snapshot error:', err);
-  }
 
   const handleCopyShareLink = () => {
     try {
@@ -170,23 +196,26 @@ export default function SocialMediaMockupModal({
   };
 
   return (
-    <div 
-      role="dialog"
-      aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-200"
+    <dialog
+      ref={dialogRef}
+      closedby="any"
+      onCancel={(e) => {
+        e.preventDefault();
+        e.currentTarget?.close();
+        onClose?.();
+      }}
+      aria-labelledby={titleId}
+      className="p-0 rounded-3xl bg-white/95 backdrop-blur-xl shadow-2xl border border-white/75 w-[min(95vw,56rem)] max-h-[92vh] m-auto overflow-hidden backdrop:bg-slate-950/75 backdrop:backdrop-blur-xs"
     >
-      <div 
-        className="relative w-full max-w-4xl max-h-[92vh] bg-white/88 backdrop-blur-xl rounded-3xl shadow-2xl flex flex-col overflow-hidden border border-white/75"
-        onClick={(e) => e.stopPropagation()}
-      >
+      <div className="flex flex-col max-h-[92vh]">
         {/* Cabecera */}
         <div className="shrink-0 px-6 py-4 border-b border-white/15 bg-gradient-to-r from-[#111111]/95 via-neutral-900/95 to-emerald-950/90 backdrop-blur-md text-white flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <div className="p-2 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-400/35 backdrop-blur-xs">
-              <Sparkles className="w-5 h-5" />
+              <Sparkles className="w-5 h-5" aria-hidden="true" />
             </div>
             <div>
-              <h2 className="text-lg sm:text-xl font-black text-white">Generador de Mockups para Redes Sociales</h2>
+              <h2 id={titleId} className="text-lg sm:text-xl font-black text-white">Generador de Mockups para Redes Sociales</h2>
               <p className="text-xs text-slate-300">Crea imágenes fotorealistas de tu uniforme en alta resolución listas para Instagram y TikTok</p>
             </div>
           </div>
@@ -300,6 +329,6 @@ export default function SocialMediaMockupModal({
           </div>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }

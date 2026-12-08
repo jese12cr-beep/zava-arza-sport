@@ -141,6 +141,10 @@ export default function RosterWindowModal({
       ref={dialogRef}
       id={isPreStudio ? 'pre-studio-roster-dialog' : 'studio-roster-dialog'}
       closedby="any"
+      onCancel={(e) => {
+        e.preventDefault();
+        handleClose();
+      }}
       aria-labelledby={titleId}
       className="p-0 rounded-3xl bg-white/95 backdrop-blur-xl text-slate-900 border border-slate-200 max-w-2xl w-full shadow-2xl m-auto backdrop:bg-slate-950/50 backdrop:backdrop-blur-xs"
     >

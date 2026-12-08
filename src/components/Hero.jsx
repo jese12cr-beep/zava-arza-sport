@@ -29,14 +29,14 @@ export default function Hero({ onStartDesigning, onOpenQuoteModal }) {
   };
 
   return (
-    <section className="w-full bg-white text-[#111111]">
-      {/* Tira Promocional superior estilo Nike MX (#F5F5F5) */}
-      <div className="w-full bg-[#F5F5F5] border-b border-[#E5E5E5] px-4 sm:px-6 lg:px-12 py-2.5 flex items-center justify-center gap-3 text-xs sm:text-[13px] text-[#111111]">
+    <section className="w-full bg-[var(--arza-bg,#ffffff)] text-[var(--arza-ink,#111111)]">
+      {/* Tira Promocional superior enlazada a la paleta activa */}
+      <div className="w-full bg-[var(--arza-promo-bg,#f5f5f5)] border-b border-[var(--arza-border,#e5e5e5)] px-4 sm:px-6 lg:px-12 py-2.5 flex items-center justify-center gap-3 text-xs sm:text-[13px] text-[var(--arza-promo-ink,#111111)]">
         <button
           type="button"
           onClick={() => setPromoIdx((i) => (i === 0 ? PROMO_MESSAGES.length - 1 : i - 1))}
           aria-label="Aviso anterior"
-          className="hidden sm:inline-flex items-center justify-center min-w-8 min-h-8 rounded-full hover:bg-[#E5E5E5] text-[#111111] transition-colors cursor-pointer"
+          className="hidden sm:inline-flex items-center justify-center min-w-8 min-h-8 rounded-full hover:bg-black/10 text-[var(--arza-promo-ink,#111111)] transition-colors cursor-pointer"
         >
           <ChevronLeft className="w-4 h-4" aria-hidden="true" />
         </button>
@@ -46,7 +46,7 @@ export default function Hero({ onStartDesigning, onOpenQuoteModal }) {
           <button
             type="button"
             onClick={handlePromoAction}
-            className="font-semibold underline underline-offset-4 hover:text-[#707072] cursor-pointer"
+            className="font-semibold underline underline-offset-4 hover:opacity-80 cursor-pointer"
           >
             {currentPromo.cta}
           </button>
@@ -56,7 +56,7 @@ export default function Hero({ onStartDesigning, onOpenQuoteModal }) {
           type="button"
           onClick={() => setPromoIdx((i) => (i + 1) % PROMO_MESSAGES.length)}
           aria-label="Siguiente aviso"
-          className="hidden sm:inline-flex items-center justify-center min-w-8 min-h-8 rounded-full hover:bg-[#E5E5E5] text-[#111111] transition-colors cursor-pointer"
+          className="hidden sm:inline-flex items-center justify-center min-w-8 min-h-8 rounded-full hover:bg-black/10 text-[var(--arza-promo-ink,#111111)] transition-colors cursor-pointer"
         >
           <ChevronRight className="w-4 h-4" aria-hidden="true" />
         </button>
@@ -64,7 +64,7 @@ export default function Hero({ onStartDesigning, onOpenQuoteModal }) {
 
       {/* Fotografía Editorial Full-Bleed directa bajo el encabezado único */}
       <div className="w-full max-w-[1440px] mx-auto lg:px-12 pt-4">
-        <div className="w-full bg-[#111111] overflow-hidden rounded-none">
+        <div className="w-full bg-[var(--arza-primary,#111111)] overflow-hidden rounded-none sm:rounded-2xl shadow-sm">
           <img
             src={resolveAssetUrl('assets/showcase/campaign_hero_wide.jpg')}
             alt="Campaña oficial ARZA SPORT by Grupo Zava — Equipaciones personalizadas de fútbol"
@@ -74,17 +74,17 @@ export default function Hero({ onStartDesigning, onOpenQuoteModal }) {
         </div>
       </div>
 
-      {/* Bloque Tipográfico Centrado sobre fondo Blanco Puro estilo Nike MX */}
-      <div className="max-w-4xl mx-auto px-6 pt-6 pb-10 sm:pt-8 sm:pb-12 text-center flex flex-col items-center">
-        <p className="text-sm sm:text-base font-medium text-[#111111] mb-2">
+      {/* Bloque Tipográfico Centrado sobre fondo limpio */}
+      <div className="max-w-4xl mx-auto px-6 pt-7 pb-10 sm:pt-9 sm:pb-12 text-center flex flex-col items-center">
+        <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--arza-accent-soft,#fff4ed)] border border-[var(--arza-border,#e5e5e5)] text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--arza-accent-ink,#c24100)] mb-3">
           Personaliza tu uniforme ideal · Caballero y Dama
-        </p>
+        </span>
 
-        <h1 className="font-display-hero font-extrabold uppercase text-[#111111] arza-hero-headline">
+        <h1 className="font-display-hero font-extrabold uppercase text-[var(--arza-ink,#111111)] arza-hero-headline">
           TU UNIFORME EN 4 PASOS.
         </h1>
 
-        <p className="mt-3 text-sm sm:text-base text-[#111111] font-body-lg max-w-[60ch]">
+        <p className="mt-3 text-sm sm:text-base text-[var(--arza-muted,#59595c)] font-body-lg max-w-[60ch]">
           Elige tu modelo, combina los colores de tu equipo, agrega nombres y recibe calidad profesional sin mínimo de compra.
         </p>
 
@@ -92,7 +92,7 @@ export default function Hero({ onStartDesigning, onOpenQuoteModal }) {
           <button
             type="button"
             onClick={() => onStartDesigning(null)}
-            className="arza-btn-dark px-7 py-2.5 text-sm sm:text-base font-medium inline-flex items-center justify-center cursor-pointer"
+            className="arza-btn-dark px-7 py-2.5 text-sm sm:text-base font-semibold inline-flex items-center justify-center cursor-pointer shadow-sm"
           >
             Diseñar mi Uniforme
           </button>
@@ -100,7 +100,7 @@ export default function Hero({ onStartDesigning, onOpenQuoteModal }) {
           <button
             type="button"
             onClick={() => onStartDesigning('futbol_jersey_pro_vneck')}
-            className="arza-btn-outline px-7 py-2.5 text-sm sm:text-base font-medium inline-flex items-center justify-center cursor-pointer"
+            className="arza-btn-outline px-7 py-2.5 text-sm sm:text-base font-semibold inline-flex items-center justify-center cursor-pointer"
           >
             Fútbol Pro
           </button>
@@ -109,7 +109,7 @@ export default function Hero({ onStartDesigning, onOpenQuoteModal }) {
             <button
               type="button"
               onClick={onOpenQuoteModal}
-              className="text-sm font-semibold underline underline-offset-4 text-[#111111] hover:text-[#707072] px-3 py-2 cursor-pointer"
+              className="text-sm font-semibold underline underline-offset-4 text-[var(--arza-ink,#111111)] hover:text-[var(--arza-accent-ink,#c24100)] px-3 py-2 cursor-pointer"
             >
               Cotizar Equipo
             </button>

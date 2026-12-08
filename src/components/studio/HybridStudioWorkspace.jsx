@@ -1,20 +1,15 @@
-import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   Sparkles,
-  Box,
-  Scan,
   Upload,
   Plus,
-  Minus,
   Trash2,
-  Scissors,
   ShoppingBag,
   Store,
   AlignCenterVertical,
   RefreshCw,
   Check,
   Shield,
-  Lock,
   Type,
   Users,
   Palette,
@@ -25,7 +20,6 @@ import {
   ArrowDown,
   Search,
   Save,
-  FolderOpen,
   ClipboardCheck,
   ChevronLeft,
   X,
@@ -34,7 +28,6 @@ import {
   Link2,
   Eye,
   ChevronDown,
-  Menu,
   User,
   Share2,
   Undo2,
@@ -47,7 +40,6 @@ import {
   Award,
   FileText,
 } from 'lucide-react';
-import LayerStack25DViewer from '../../engine/compositor/LayerStack25DViewer';
 import UserDesignGalleryModal from './UserDesignGalleryModal';
 import UserAuthModal from '../auth/UserAuthModal';
 import ArzaLogo, { buildArzaLogoSvgString } from '../brand/ArzaLogo';
@@ -61,7 +53,6 @@ import { useAuth } from '../../engine/auth/authManager';
 import {
   LIGA_MX_PRESETS,
   WORLD_CUP_PRESETS,
-  LOGO_CATEGORIES,
 } from '../../data/sportPresetsRegistry';
 import {
   loadUserGallery,
@@ -70,7 +61,6 @@ import {
 import {
   ENGINE_PRODUCTS,
   PANTONE_CM5_PALETTE,
-  COLOR_HARMONY_SUGGESTIONS,
   getDesignsForProduct,
   ZONE_SURFACE_PATTERNS,
   VECTOR_CREST_PRESETS,
@@ -96,7 +86,6 @@ import {
   snapRotationAngle,
 } from '../../engine/core/boundingBoxMath';
 
-import GarmentCanvas3D from '../../engine/viewer3d/GarmentCanvas3D';
 import { ATLETIQ_PRO_PATTERNS } from '../../data/atletiqProPatterns';
 import JerseyThumbnailMiniature from './JerseyThumbnailMiniature';
 import { preloadLigaMxCrest } from '../../engine/compositor/ligaMxKitsEngine';
@@ -106,6 +95,9 @@ import SocialMediaMockupModal from './SocialMediaMockupModal';
 import GuidedStepWizardPanel from './GuidedStepWizardPanel';
 import RosterWindowModal from './RosterWindowModal';
 import { resolveAssetUrl } from '../../utils/assetUrl';
+
+const GarmentCanvas3D = React.lazy(() => import('../../engine/viewer3d/GarmentCanvas3D'));
+const LayerStack25DViewer = React.lazy(() => import('../../engine/compositor/LayerStack25DViewer'));
 
 const GUIDED_STEP_SHORT_LABELS = {
   1: 'Uniforme',
@@ -1860,9 +1852,9 @@ export default function HybridStudioWorkspace({
         </>
       )}
 
-      {/* Toast flotante de confirmación instantánea (parte inferior limpia sin cubrir marca ni cámara) */}
+      {/* Toast flotante de confirmación instantánea sin cubrir barra inferior */}
       {toastMessage && (
-        <div className="fixed bottom-20 lg:bottom-16 left-1/2 -translate-x-1/2 z-50 px-4 py-1.5 rounded-full bg-emerald-500 text-slate-950 text-xs font-black shadow-xl flex items-center gap-1.5 pointer-events-none">
+        <div className="fixed top-14 sm:top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-1.5 rounded-full bg-emerald-600 text-white text-xs font-black shadow-xl flex items-center gap-1.5 pointer-events-none">
           <Check className="w-3.5 h-3.5" />
           <span>{toastMessage}</span>
         </div>
@@ -1874,51 +1866,61 @@ export default function HybridStudioWorkspace({
         {!(studioExperienceMode === 'guided' && wizardStep === 1) && (
         <main
           onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); return false; }}
-          className={`relative bg-[radial-gradient(circle_at_50%_38%,#ffffff_0%,#f1f5f9_60%,#e2e8f0_100%)] overflow-hidden flex flex-col transition-all duration-300 ${
+          className={`relative bg-[radial-gradient(circle_at_50%_38%,#ffffff_0%,#f1f5f9_60%,#e2e8f0_100%)] overflow-hidden flex flex-col ${
             isMobilePanelCollapsed
-              ? 'flex-1 h-full'
-              : 'h-[44vh] sm:h-[48vh] lg:h-auto lg:flex-1 shrink-0 lg:shrink'
+              ? 'flex-1 min-h-0'
+              : 'h-[40dvh] sm:h-[48dvh] lg:h-auto lg:flex-1 shrink-0 lg:shrink'
           }`}
         >
           {!isFaux3DAccessory ? (
             <div className="absolute inset-0 z-10">
-              <GarmentCanvas3D
-                design={design}
-                activeKitRole={isSoccerProduct ? activeKitRole : 'field'}
-                glovesDesign={glovesDesign}
-                simpleMode={studioExperienceMode === 'guided'}
-                activePlayer={
-                  isSoccerProduct && activeKitRole === 'gloves'
-                    ? activeGlovesKeeperPlayer
-                    : activePlayer
+              <React.Suspense
+                fallback={
+                  <div className="w-full h-full flex items-center justify-center text-xs font-bold text-slate-600">
+                    Iniciando modelador 3D ARZA SPORT...
+                  </div>
                 }
-                artworkRegistry={artworkRegistry}
-                cameraPreset={cameraPreset}
-                cameraPulse={cameraPulse}
-                isVisible
-                onChangeCameraPreset={handleChangeCameraPreset}
-                autoRotate={autoRotate}
-                selectedDecalId={selectedDecalId}
-                selectedSlotKey={selectedSlotKey}
-                onSelectDecalFrom3D={handleSelectDecalFromStage}
-                onSelectSlotFrom3D={handleSelectSlotFromStage}
-                onUpdateDecalFrom3D={updateDecal}
-                onUpdateSlotFrom3D={updateVariableSlot}
-                onDeleteDecalFrom3D={deleteDecal}
-                onMirrorDecalFrom3D={mirrorDecalToSymmetricPiece}
-                canUndo={canUndo}
-                canRedo={canRedo}
-                onUndo={onUndo}
-                onRedo={onRedo}
-                canvasSnapshotRef={canvasSnapshotRef}
-              />
+              >
+                <GarmentCanvas3D
+                  design={design}
+                  activeKitRole={isSoccerProduct ? activeKitRole : 'field'}
+                  glovesDesign={glovesDesign}
+                  simpleMode={studioExperienceMode === 'guided'}
+                  activePlayer={
+                    isSoccerProduct && activeKitRole === 'gloves'
+                      ? activeGlovesKeeperPlayer
+                      : activePlayer
+                  }
+                  artworkRegistry={artworkRegistry}
+                  cameraPreset={cameraPreset}
+                  cameraPulse={cameraPulse}
+                  isVisible
+                  onChangeCameraPreset={handleChangeCameraPreset}
+                  autoRotate={autoRotate}
+                  selectedDecalId={selectedDecalId}
+                  selectedSlotKey={selectedSlotKey}
+                  onSelectDecalFrom3D={handleSelectDecalFromStage}
+                  onSelectSlotFrom3D={handleSelectSlotFromStage}
+                  onUpdateDecalFrom3D={updateDecal}
+                  onUpdateSlotFrom3D={updateVariableSlot}
+                  onDeleteDecalFrom3D={deleteDecal}
+                  onMirrorDecalFrom3D={mirrorDecalToSymmetricPiece}
+                  canUndo={canUndo}
+                  canRedo={canRedo}
+                  onUndo={onUndo}
+                  onRedo={onRedo}
+                  canvasSnapshotRef={canvasSnapshotRef}
+                />
+              </React.Suspense>
             </div>
           ) : (
-            <LayerStack25DViewer
-              design={design}
-              product={currentProduct}
-              artworkRegistry={artworkRegistry}
-            />
+            <React.Suspense fallback={null}>
+              <LayerStack25DViewer
+                design={design}
+                product={currentProduct}
+                artworkRegistry={artworkRegistry}
+              />
+            </React.Suspense>
           )}
 
           {/* Marca de agua discreta solo en editor técnico avanzado */}
@@ -2037,9 +2039,9 @@ export default function HybridStudioWorkspace({
           className={`${
             studioExperienceMode === 'guided' && wizardStep === 1
               ? 'w-full max-w-5xl mx-auto my-0 sm:my-3 flex-1 min-h-0 arza-glass-bar border sm:rounded-3xl flex flex-col shadow-xl z-20 overflow-hidden'
-              : `w-full lg:w-[430px] xl:w-[465px] shrink-0 arza-glass-bar border-t lg:border-t-0 lg:border-l flex flex-col min-h-0 shadow-xl z-20 transition-all duration-300 ${
+              : `w-full lg:w-[430px] xl:w-[465px] shrink-0 arza-glass-bar border-t lg:border-t-0 lg:border-l flex flex-col min-h-0 shadow-xl z-20 ${
                   isMobilePanelCollapsed
-                    ? 'h-13 overflow-hidden'
+                    ? 'shrink-0 overflow-hidden'
                     : 'flex-1 lg:flex-initial lg:h-auto lg:max-h-none'
                 }`
           }`}
@@ -3869,9 +3871,10 @@ export default function HybridStudioWorkspace({
                             )
                           }
                           title="Traer al frente"
+                          aria-label="Traer logotipo al frente"
                           className="p-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 hover:text-slate-950 transition-colors"
                         >
-                          <ArrowUp className="w-4 h-4" />
+                          <ArrowUp className="w-4 h-4" aria-hidden="true" />
                         </button>
                         <button
                           type="button"
@@ -3883,9 +3886,10 @@ export default function HybridStudioWorkspace({
                             )
                           }
                           title="Enviar atrás"
+                          aria-label="Enviar logotipo atrás"
                           className="p-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 hover:text-slate-950 transition-colors"
                         >
-                          <ArrowDown className="w-4 h-4" />
+                          <ArrowDown className="w-4 h-4" aria-hidden="true" />
                         </button>
                       </div>
 
@@ -4039,10 +4043,11 @@ export default function HybridStudioWorkspace({
                             </button>
                             <button
                               type="button"
+                              aria-label={`Eliminar logotipo ${ld.label}`}
                               onClick={() => deleteDecal(ld.id)}
                               className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 cursor-pointer"
                             >
-                              <Trash2 className="w-3.5 h-3.5" />
+                              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                             </button>
                           </div>
                         ))
@@ -5320,8 +5325,8 @@ export default function HybridStudioWorkspace({
       {/* ==================== BURBUJA FLOTANTE TÁCTIL (FAB) EXCLUSIVA PARA MÓVIL EN MODO PRO ==================== */}
       {studioExperienceMode === 'pro' && (
         <>
-          {/* Botón flotante siempre visible y cómodo al pulgar en la esquina inferior derecha */}
-          <div className="sm:hidden fixed bottom-5 right-4 z-40 pointer-events-auto">
+          {/* Botón flotante siempre visible arriba de la barra inferior en móvil */}
+          <div className="sm:hidden fixed bottom-16 right-3 z-40 pointer-events-auto">
         <button
           type="button"
           onClick={() => setIsMobileFabOpen(!isMobileFabOpen)}
@@ -5367,10 +5372,11 @@ export default function HybridStudioWorkspace({
               </div>
               <button
                 type="button"
+                aria-label="Cerrar menú rápido"
                 onClick={() => setIsMobileFabOpen(false)}
                 className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
               >
-                <X className="w-4 h-4" />
+                <X className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
 
@@ -5380,6 +5386,7 @@ export default function HybridStudioWorkspace({
               {onOpenQuoteModal && (
                 <button
                   type="button"
+                  aria-label="Compartir enlace del uniforme"
                   onClick={() => {
                     onOpenQuoteModal();
                     setIsMobileFabOpen(false);
@@ -5412,7 +5419,7 @@ export default function HybridStudioWorkspace({
               >
                 <div className="flex items-center justify-between">
                   <div className="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-xs">
-                    <RotateCw className={`w-4 h-4 ${autoRotate ? 'animate-spin' : ''}`} />
+                    <RotateCw className={`w-4 h-4 ${autoRotate ? 'animate-spin motion-reduce:animate-none' : ''}`} />
                   </div>
                   <span className="text-[9px] font-black uppercase tracking-wider text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded-full">
                     {autoRotate ? 'Girando' : 'Girar 360°'}
@@ -5509,6 +5516,7 @@ export default function HybridStudioWorkspace({
               <div className="flex items-center gap-2">
                 <button
                   type="button"
+                  aria-label="Compartir enlace del uniforme"
                   onClick={() => {
                     if (navigator.clipboard) {
                       navigator.clipboard.writeText(window.location.href);

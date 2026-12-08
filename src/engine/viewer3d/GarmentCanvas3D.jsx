@@ -519,6 +519,8 @@ export default function GarmentCanvas3D({
       camera.fov = computeFovForAspect(aspect);
       camera.updateProjectionMatrix();
       renderer.setSize(rect.width, rect.height);
+      controls.update();
+      renderer.render(scene, camera);
     });
     ro.observe(container);
 
@@ -680,7 +682,10 @@ export default function GarmentCanvas3D({
           curSt.partMaterials,
           curSt.neckLabelMat,
           curSt.hemFlagMat,
-          { sleeveLength: effectiveSleeveLength }
+          {
+            sleeveLength: effectiveSleeveLength,
+            collarStyle: design?.proCollar || 'v_neck',
+          }
         );
         curSt.jerseyContainer.add(group);
 
@@ -711,7 +716,13 @@ export default function GarmentCanvas3D({
     return () => {
       cancelled = true;
     };
-  }, [design.productModelId, design.sleeveLength, activeKitRole, glovesDesign?.modelUrl]);
+  }, [
+    design.productModelId,
+    design.sleeveLength,
+    design.proCollar,
+    activeKitRole,
+    glovesDesign?.modelUrl,
+  ]);
 
   // 2b. Sincronizar materiales y texturas de Guantes 3D en vivo a 60 FPS
   useEffect(() => {
@@ -830,11 +841,14 @@ export default function GarmentCanvas3D({
     fishVersionTick,
   ]);
 
-  // 7. Presets de cámara y auto-rotación
+  // 7. Presets de cámara y auto-rotación (respeta prefers-reduced-motion)
   useEffect(() => {
     const st = sceneStateRef.current;
     if (!st) return;
-    st.controls.autoRotate = Boolean(autoRotate) && !isDraggingObject;
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    st.controls.autoRotate = Boolean(autoRotate) && !isDraggingObject && !prefersReduced;
     st.controls.autoRotateSpeed = 1.5;
   }, [autoRotate, isDraggingObject]);
 
@@ -1128,7 +1142,7 @@ export default function GarmentCanvas3D({
       <div
         ref={mountRef}
         tabIndex={0}
-        aria-label="Visor 3D interactivo multi-pieza Owayo FOV 30°. Arrastra para rotar la cámara o arrastra cualquier logo, texto o dorsal directamente sobre la prenda."
+        aria-label="Visor 3D interactivo multi-pieza ARZA SPORT. Arrastra para rotar la cámara o arrastra cualquier logo, texto o dorsal directamente sobre la prenda."
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={endPointerDragSession}

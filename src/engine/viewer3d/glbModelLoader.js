@@ -11,13 +11,14 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
+import { resolveAssetUrl } from '../../utils/assetUrl';
 
 let sharedLoader = null;
 
 function getGLTFLoader() {
   if (sharedLoader) return sharedLoader;
   const dracoLoader = new DRACOLoader();
-  dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
+  dracoLoader.setDecoderPath(resolveAssetUrl('draco/'));
   const loader = new GLTFLoader();
   loader.setDRACOLoader(dracoLoader);
   sharedLoader = loader;

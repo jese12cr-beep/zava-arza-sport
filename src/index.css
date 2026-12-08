@@ -5,11 +5,20 @@
   line-height: 1.5;
   --arza-bg: #ffffff;
   --arza-surface: #f5f5f5;
+  --arza-surface-alt: #fafafa;
   --arza-ink: #111111;
-  --arza-muted: #757575;
+  --arza-muted: #59595c;
   --arza-border: #e5e5e5;
+  --arza-primary: #111111;
+  --arza-primary-hover: #27272a;
+  --arza-primary-ink: #ffffff;
   --arza-accent: #fa5400;
   --arza-accent-ink: #c24100;
+  --arza-accent-soft: #fff4ed;
+  --arza-nav-hover: #c24100;
+  --arza-promo-bg: #f5f5f5;
+  --arza-promo-ink: #111111;
+  --arza-studio-accent: #047857;
 }
 
 /* ARZA SPORT Editorial Typography (Barlow Condensed + Inter) */
@@ -97,7 +106,7 @@
 .roster-data-table tbody th {
   position: sticky;
   inset-inline-start: 0;
-  background: #0f172a;
+  background: #f8fafc;
 }
 
 @container (width < 600px) {
@@ -115,22 +124,23 @@
   }
 
   .roster-data-table tr {
-    margin-block-end: 0.85rem;
-    border: 1px solid #1e293b;
+    margin-block-end: 0.75rem;
+    border: 1px solid #cbd5e1;
     border-radius: 0.75rem;
     overflow: hidden;
+    background: #ffffff;
   }
 
   .roster-data-table tbody th {
     position: sticky;
     inset-block-start: 0;
     z-index: 2;
-    background: #1e293b;
+    background: #f1f5f9;
   }
 
   .roster-data-table td::before {
     font-weight: 700;
-    color: #94a3b8;
+    color: #475569;
     font-size: 0.7rem;
     margin-inline-end: 0.5rem;
   }
@@ -277,10 +287,9 @@ input[type="range"].studio-range:focus-visible {
   outline-offset: 3px;
 }
 
-/* 3. Pausado eficiente de WebGL fuera de pantalla (content-visibility) */
+/* 3. Evitar pausado accidental al colapsar paneles móviles en el visor 3D */
 .garment-3d-stage {
-  content-visibility: auto;
-  contain-intrinsic-size: auto none auto 520px;
+  contain: layout style;
 }
 
 /* 4. Barra de pestañas Owayo con indicador deslizante por CSS Anchor Positioning */
@@ -337,8 +346,14 @@ input[type="checkbox"][switch]:focus-visible {
   outline-offset: 4px;
 }
 
-/* 6. Backdrop unificado para diálogos modales (<dialog closedby="any">) */
+/* 6. Contención de scroll y backdrop unificado para diálogos modales (<dialog closedby="any">) */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
 dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
   background-color: rgba(2, 6, 23, 0.78);
   backdrop-filter: blur(4px);
 }
@@ -416,43 +431,43 @@ html {
   text-wrap: balance;
 }
 
-/* Botones Píldora Nike / ARZA Flagship (sin altura rígida para escalado de texto) */
+/* Botones Píldora ARZA Flagship enlazados a paleta activa */
 .arza-btn-dark {
-  background-color: #111111;
-  color: #ffffff;
+  background-color: var(--arza-primary, #111111);
+  color: var(--arza-primary-ink, #ffffff);
   border-radius: 9999px;
   min-block-size: 2.5rem;
   transition: background-color 160ms ease, transform 160ms ease;
 }
 
 .arza-btn-dark:hover:not(:disabled) {
-  background-color: #3f3f46;
+  background-color: var(--arza-primary-hover, #27272a);
 }
 
 .arza-btn-light-inverse {
   background-color: #ffffff;
-  color: #111111;
+  color: var(--arza-ink, #111111);
   border-radius: 9999px;
   min-block-size: 2.5rem;
   transition: background-color 160ms ease;
 }
 
 .arza-btn-light-inverse:hover:not(:disabled) {
-  background-color: #cacacb;
+  background-color: var(--arza-surface, #e5e5e5);
 }
 
 .arza-btn-outline {
-  background-color: #ffffff;
-  color: #111111;
-  border: 1px solid #cacacb;
+  background-color: var(--arza-bg, #ffffff);
+  color: var(--arza-ink, #111111);
+  border: 1px solid var(--arza-border, #cacacb);
   border-radius: 9999px;
   min-block-size: 2.5rem;
   transition: border-color 160ms ease, background-color 160ms ease;
 }
 
 .arza-btn-outline:hover:not(:disabled) {
-  border-color: #111111;
-  background-color: #f5f5f5;
+  border-color: var(--arza-primary, #111111);
+  background-color: var(--arza-surface, #f5f5f5);
 }
 
 /* Carruseles Horizontales Nativos estilo Nike MX (scroll-snap + overscroll) */

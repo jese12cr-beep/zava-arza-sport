@@ -187,8 +187,8 @@ export default function Navbar({
                 decorative
                 className="h-6 sm:h-7 w-auto shrink-0 transition-transform duration-200 group-hover:scale-105"
               />
-              <span className="font-display-hero text-base sm:text-xl font-extrabold tracking-tight text-[#111111] uppercase">
-                ARZA <span className="text-[#C24100]">SPORT</span>
+              <span className="font-display-hero text-base sm:text-xl font-extrabold tracking-tight text-[var(--arza-ink,#111111)] uppercase">
+                ARZA <span className="text-[var(--arza-accent-ink,#c24100)]">SPORT</span>
               </span>
             </a>
 
@@ -197,7 +197,7 @@ export default function Navbar({
               <ul
                 ref={navListRef}
                 id={menuId}
-                className={`arza-site-menu rounded-none sm:rounded-xl lg:rounded-none bg-white border border-[#E5E5E5] lg:border-0 shadow-2xl lg:shadow-none p-4 lg:p-0 gap-1 text-[15px] font-medium text-[#111111] ${
+                className={`arza-site-menu rounded-none sm:rounded-xl lg:rounded-none bg-white border border-[var(--arza-border,#e5e5e5)] lg:border-0 shadow-2xl lg:shadow-none p-4 lg:p-0 gap-1 text-[15px] font-medium text-[var(--arza-ink,#111111)] ${
                   !isWide && fallbackOpen ? 'is-fallback-open' : ''
                 }`}
               >
@@ -206,7 +206,7 @@ export default function Navbar({
                     <button
                       type="button"
                       onClick={() => handleNavClick(item)}
-                      className="w-full lg:w-auto text-left px-3 lg:px-1 min-h-11 lg:min-h-[60px] hover:text-[#707072] lg:border-b-2 lg:border-transparent lg:hover:border-[#111111] flex items-center transition-colors cursor-pointer"
+                      className="w-full lg:w-auto text-left px-3 lg:px-1 min-h-11 lg:min-h-[60px] hover:text-[var(--arza-nav-hover,#c24100)] lg:border-b-2 lg:border-transparent lg:hover:border-[var(--arza-ink,#111111)] flex items-center transition-colors cursor-pointer"
                     >
                       {item.label}
                     </button>

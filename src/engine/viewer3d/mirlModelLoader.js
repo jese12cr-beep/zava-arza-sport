@@ -329,7 +329,7 @@ export function buildNeckLabelCanvasTexture(sizeText = 'L') {
   ctx.fillStyle = '#fbbf24';
   ctx.font = "900 42px 'Chakra Petch', sans-serif";
   ctx.textAlign = 'center';
-  ctx.fillText('ATLETIQ PRO™', 256, 86);
+  ctx.fillText('ARZA SPORT™', 256, 86);
 
   ctx.fillStyle = '#cbd5e1';
   ctx.font = "700 22px 'Outfit', sans-serif";
@@ -584,6 +584,115 @@ function extendShortSleeveGeometryToLong(srcGeo, extensionFactor = 1.18) {
   return { armGeometry: extendedArmGeo, cuffGeometry };
 }
 
+/**
+ * Adapta visualmente el cuello 3D sobre modelos `.mirl` cuando el cliente elige
+ * `Cuello V`, `Redondo` o `Cuello Polo` (solapas dobladas y aletilla frontal).
+ */
+function attachProceduralCollarGeometry(group, collarMat, accentMat, collarStyle = 'v_neck') {
+  if (!collarStyle || collarStyle === 'v_neck') return;
+
+  const collarPart = group.getObjectByName('Collar') || group.getObjectByName('CollarOutside');
+  if (!collarPart?.isMesh || !collarPart.geometry) return;
+
+  const box = new THREE.Box3().setFromObject(collarPart);
+  if (box.isEmpty()) return;
+
+  const size = new THREE.Vector3();
+  const center = new THREE.Vector3();
+  box.getSize(size);
+  box.getCenter(center);
+
+  const neckRadiusX = Math.max(0.08, size.x * 0.45);
+  const neckRadiusZ = Math.max(0.07, size.z * 0.44);
+  const topY = box.max.y - size.y * 0.16;
+
+  if (collarStyle === 'round') {
+    const crewCurvePoints = [];
+    const segs = 36;
+    for (let i = 0; i <= segs; i++) {
+      const a = (i / segs) * Math.PI * 2;
+      const x = center.x + Math.cos(a) * neckRadiusX;
+      const z = center.z + Math.sin(a) * neckRadiusZ;
+      const frontFactor = Math.max(0, Math.sin(a));
+      const y = topY - frontFactor * size.y * 0.44 + (frontFactor === 0 ? 0.008 : 0);
+      crewCurvePoints.push(new THREE.Vector3(x, y, z));
+    }
+    const crewCurve = new THREE.CatmullRomCurve3(crewCurvePoints, true);
+    const crewGeo = new THREE.TubeGeometry(crewCurve, 48, 0.015, 10, true);
+    const crewMesh = new THREE.Mesh(crewGeo, collarMat);
+    crewMesh.name = 'CollarCrewBand';
+    crewMesh.castShadow = true;
+    crewMesh.receiveShadow = true;
+    crewMesh.userData = { partName: 'Collar', panel: 'collar', isDroppable: false };
+    group.add(crewMesh);
+    return;
+  }
+
+  if (collarStyle === 'polo') {
+    const poloGroup = new THREE.Group();
+    poloGroup.name = 'CollarPoloAssembly';
+
+    // Solapa envolvente abierta en el frente superior
+    const flapCurvePts = [];
+    const startAng = Math.PI * 0.62;
+    const endAng = Math.PI * 2.38;
+    const flapSegs = 32;
+    for (let i = 0; i <= flapSegs; i++) {
+      const t = i / flapSegs;
+      const a = startAng + t * (endAng - startAng);
+      const x = center.x + Math.cos(a) * (neckRadiusX * 1.07);
+      const z = center.z + Math.sin(a) * (neckRadiusZ * 1.05);
+      const backLift = Math.max(0, -Math.sin(a)) * 0.024;
+      const frontDrop = Math.max(0, Math.sin(a)) * (size.y * 0.34);
+      flapCurvePts.push(new THREE.Vector3(x, topY + 0.012 + backLift - frontDrop, z));
+    }
+    const flapCurve = new THREE.CatmullRomCurve3(flapCurvePts, false);
+    const flapGeo = new THREE.TubeGeometry(flapCurve, 44, 0.028, 8, false);
+    flapGeo.scale(1, 1.38, 1);
+    const flapMesh = new THREE.Mesh(flapGeo, collarMat);
+    flapMesh.name = 'CollarPoloFlap';
+    flapMesh.castShadow = true;
+    flapMesh.receiveShadow = true;
+    flapMesh.userData = { partName: 'Collar', panel: 'collar', isDroppable: false };
+    poloGroup.add(flapMesh);
+
+    // Puntas triangulares del cuello polo al frente
+    [-1, 1].forEach((side) => {
+      const tipGeo = new THREE.BoxGeometry(0.068, 0.088, 0.014);
+      const tipMesh = new THREE.Mesh(tipGeo, collarMat);
+      tipMesh.position.set(
+        center.x + side * (neckRadiusX * 0.36),
+        box.max.y - size.y * 0.42,
+        box.max.z - 0.022
+      );
+      tipMesh.rotation.set(-0.28, side * -0.18, side * 0.32);
+      tipMesh.castShadow = true;
+      tipMesh.userData = { partName: 'Collar', panel: 'collar', isDroppable: false };
+      poloGroup.add(tipMesh);
+    });
+
+    // Aletilla vertical frontal con 2 botones
+    const placketGeo = new THREE.BoxGeometry(0.044, Math.max(0.14, size.y * 0.85), 0.012);
+    const placketMesh = new THREE.Mesh(placketGeo, collarMat);
+    placketMesh.position.set(center.x, box.min.y - size.y * 0.16, box.max.z + 0.004);
+    placketMesh.rotation.x = -0.16;
+    placketMesh.castShadow = true;
+    placketMesh.userData = { partName: 'Collar', panel: 'collar', isDroppable: false };
+    poloGroup.add(placketMesh);
+
+    const btnMat = accentMat || collarMat;
+    [0.032, -0.024].forEach((offsetY) => {
+      const btnGeo = new THREE.CylinderGeometry(0.0085, 0.0085, 0.007, 16);
+      btnGeo.rotateX(Math.PI / 2);
+      const btn = new THREE.Mesh(btnGeo, btnMat);
+      btn.position.set(center.x, box.min.y - size.y * 0.16 + offsetY, box.max.z + 0.011);
+      poloGroup.add(btn);
+    });
+
+    group.add(poloGroup);
+  }
+}
+
 export function instantiateMirlGarmentGroup(
   template,
   partMaterialsMap,
@@ -592,8 +701,9 @@ export function instantiateMirlGarmentGroup(
   options = {},
 ) {
   const group = new THREE.Group();
-  group.name = 'OwayoMirlGarmentGroup';
+  group.name = 'ArzaMirlGarmentGroup';
   const useLongSleeves = options?.sleeveLength === 'long';
+  const collarStyle = options?.collarStyle || 'v_neck';
 
   const fallbackMat =
     partMaterialsMap.Front ||
@@ -657,6 +767,9 @@ export function instantiateMirlGarmentGroup(
       group.add(cuffMesh);
     }
   }
+
+  const collarMat = partMaterialsMap.Collar || partMaterialsMap.CollarOutside || fallbackMat;
+  attachProceduralCollarGeometry(group, collarMat, partMaterialsMap.Front || fallbackMat, collarStyle);
 
   return group;
 }

@@ -32,14 +32,18 @@
     <meta name="twitter:image" content="https://jese12cr-beep.github.io/zava-arza-sport/assets/stitch/ghost_mannequin.png" />
 
     <!-- Google Fonts: Neo-Grotesk Storefront (Barlow Condensed + Inter) + 3D Dorsal Studio Fonts -->
+    <link rel="preload" as="image" href="./assets/showcase/campaign_hero_wide.jpg" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Audiowide&family=Barlow+Condensed:wght@600;700;800&family=Bebas+Neue&family=Big+Shoulders+Display:wght@700;800&family=Black+Ops+One&family=Bungee&family=Chakra+Petch:wght@600;700&family=Chivo:ital,wght@0,300;0,400;0,600;0,700;0,900;1,400&family=Fugaz+One&family=Graduate&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700;800&family=Kanit:wght@700;800&family=Khand:wght@600;700&family=Orbitron:wght@700;900&family=Oswald:wght@500;700&family=Outfit:wght@400;500;600;700;800;900&family=Play:wght@700&family=Racing+Sans+One&family=Righteous&family=Russo+One&family=Saira+Stencil+One&family=Squada+One&family=Stardos+Stencil:wght@700&family=Syne:wght@600;700;800;900&family=Teko:wght@600;700&family=Tourney:wght@700;800&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Audiowide&family=Barlow+Condensed:wght@600;700;800&family=Bebas+Neue&family=Big+Shoulders+Display:wght@700;800&family=Black+Ops+One&family=Bungee&family=Chakra+Petch:wght@600;700&family=Chivo:ital,wght@0,400;0,600;0,700;1,400&family=Fugaz+One&family=Graduate&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&family=Kanit:wght@700;800&family=Khand:wght@600;700&family=Orbitron:wght@700;900&family=Oswald:wght@500;700&family=Outfit:wght@500;700;800&family=Play:wght@700&family=Racing+Sans+One&family=Righteous&family=Russo+One&family=Saira+Stencil+One&family=Squada+One&family=Stardos+Stencil:wght@700&family=Syne:wght@700;800&family=Teko:wght@600;700&family=Tourney:wght@700;800&display=swap" rel="stylesheet">
     <script>
-      if (!location.hash.startsWith('#studio')) {
-        document.documentElement.dataset.arzaIntro = 'pending';
-      }
+      try {
+        var isReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var seenIntro = window.sessionStorage && window.sessionStorage.getItem('arza_intro_seen') === '1';
+        if (!location.hash.startsWith('#studio') && !isReduced && !seenIntro) {
+          document.documentElement.dataset.arzaIntro = 'pending';
+        }
+      } catch (e) {}
     </script>
   </head>
   <body class="bg-white text-[#111111] antialiased selection:bg-[#FA5400] selection:text-[#111111]">

@@ -146,6 +146,14 @@ function validatePaymentField(name, value, extra = {}) {
     }
     return '';
   }
+  if (name === 'billingAddress') {
+    if (trimmed.length < 5) return 'Error: Ingresa tu dirección de facturación.';
+    return '';
+  }
+  if (name === 'billingCity') {
+    if (trimmed.length < 2) return 'Error: Ingresa la ciudad y estado de facturación.';
+    return '';
+  }
   if (name === 'ccCsc') {
     const reqDigits = extra.brandId === 'amex' ? 4 : 3;
     const ok = extra.brandId === 'amex' ? /^\d{4}$/.test(trimmed) : /^\d{3,4}$/.test(trimmed);
@@ -178,6 +186,8 @@ export default function CartDrawer({
   const ccNameRef = useRef(null);
   const ccExpRef = useRef(null);
   const ccCscRef = useRef(null);
+  const billingStreetRef = useRef(null);
+  const billingCityRef = useRef(null);
   const announceTimerRef = useRef(null);
 
   const [paymentMethod, setPaymentMethod] = useState('card'); // 'card' | 'spei' | 'wallet'
@@ -346,7 +356,9 @@ export default function CartDrawer({
     const baseFields = ['email', 'shippingName', 'phone', 'shippingAddress', 'shippingCity', 'shippingZip'];
     const requiredFields =
       paymentMethod === 'card'
-        ? [...baseFields, 'ccNumber', 'ccName', 'ccExp', 'ccCsc']
+        ? sameBillingAddress
+          ? [...baseFields, 'ccNumber', 'ccName', 'ccExp', 'ccCsc']
+          : [...baseFields, 'ccNumber', 'ccName', 'ccExp', 'ccCsc', 'billingAddress', 'billingCity']
         : baseFields;
 
     const refMap = {
@@ -360,6 +372,8 @@ export default function CartDrawer({
       ccName: ccNameRef,
       ccExp: ccExpRef,
       ccCsc: ccCscRef,
+      billingAddress: billingStreetRef,
+      billingCity: billingCityRef,
     };
 
     const nextErrors = {};
@@ -427,6 +441,10 @@ export default function CartDrawer({
       shippingAddress: formValues.shippingAddress.trim(),
       shippingCity: formValues.shippingCity.trim(),
       shippingZip: formValues.shippingZip.trim(),
+      billingSameAsShipping: Boolean(sameBillingAddress),
+      billingAddress: sameBillingAddress ? formValues.shippingAddress.trim() : formValues.billingAddress.trim(),
+      billingCity: sameBillingAddress ? formValues.shippingCity.trim() : formValues.billingCity.trim(),
+      billingPostalCode: sameBillingAddress ? formValues.shippingZip.trim() : formValues.billingPostalCode.trim(),
       amountPaid: paymentMethod === 'spei' ? speiAmount : totalAmount,
       totalOrder: totalAmount,
       units: totalQuantity,
@@ -1380,15 +1398,18 @@ export default function CartDrawer({
                               Dirección de facturación / fiscal
                             </label>
                             <textarea
+                              ref={billingStreetRef}
                               id={billingStreetId}
                               name="billing-address"
                               rows={2}
                               autoComplete="billing street-address"
+                              aria-invalid={Boolean(fieldTouched.billingAddress && fieldErrors.billingAddress)}
                               value={formValues.billingAddress}
                               onChange={(e) => handleFieldChange('billingAddress', e.target.value)}
                               placeholder="Calle, número, colonia y referencias"
                               className="w-full px-3 py-2 rounded-lg bg-white border border-slate-300 text-xs font-medium text-slate-900"
                             />
+                            {renderFieldError('billingAddress', `${uid}-bill-street-err`)}
                           </div>
                           <div className="grid grid-cols-2 gap-2">
                             <div>
@@ -1396,13 +1417,16 @@ export default function CartDrawer({
                                 Ciudad / Estado
                               </label>
                               <input
+                                ref={billingCityRef}
                                 id={billingCityId}
                                 type="text"
                                 autoComplete="billing address-level2"
+                                aria-invalid={Boolean(fieldTouched.billingCity && fieldErrors.billingCity)}
                                 value={formValues.billingCity}
                                 onChange={(e) => handleFieldChange('billingCity', e.target.value)}
                                 className="w-full px-2.5 min-h-10 rounded-lg bg-white border border-slate-300 text-xs font-medium text-slate-900"
                               />
+                              {renderFieldError('billingCity', `${uid}-bill-city-err`)}
                             </div>
                             <div>
                               <label htmlFor={billingZipId} className="text-[11px] font-bold text-slate-700 block mb-1">
@@ -1546,7 +1570,7 @@ export default function CartDrawer({
                 </button>
 
                 <p className="text-[10px] text-center text-slate-500 leading-snug">
-                  Registro cifrado • Tu folio y ficha de especificaciones se envían directo a taller ARZA SPORT ({ARZA_CONTACT.leadTime}).
+                  Modo cálculo local MSI • Ningún dato de tarjeta se guarda ni se cobra aquí; tu folio y ficha técnica pasan al taller ARZA SPORT ({ARZA_CONTACT.leadTime}).
                 </p>
               </form>
             </>

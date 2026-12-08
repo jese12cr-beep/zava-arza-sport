@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { UserPlus, LogIn, Lock, CheckCircle2, Building, Mail, Phone, KeyRound, X } from 'lucide-react';
 import { registerClubUser, loginClubUser } from '../../engine/auth/authManager';
 
@@ -16,8 +16,39 @@ export default function UserAuthModal({ isOpen, onClose, onSuccess, actionLabel 
   });
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
+  const dialogRef = useRef(null);
+  const uid = useId();
 
-  if (!isOpen) return null;
+  useEffect(() => {
+    const dlg = dialogRef.current;
+    if (!dlg) return;
+    if (isOpen) {
+      if (!dlg.open) dlg.showModal();
+    } else if (dlg.open) {
+      dlg.close();
+    }
+    const handleNativeClose = () => {
+      if (isOpen) onClose?.();
+    };
+    const handleBackdropClick = (event) => {
+      if (event.target !== dlg) return;
+      const rect = dlg.getBoundingClientRect();
+      const inside =
+        rect.top <= event.clientY &&
+        event.clientY <= rect.top + rect.height &&
+        rect.left <= event.clientX &&
+        event.clientX <= rect.left + rect.width;
+      if (!inside) dlg.close();
+    };
+    dlg.addEventListener('close', handleNativeClose);
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      dlg.addEventListener('click', handleBackdropClick);
+    }
+    return () => {
+      dlg.removeEventListener('close', handleNativeClose);
+      dlg.removeEventListener('click', handleBackdropClick);
+    };
+  }, [isOpen, onClose]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -62,13 +93,18 @@ export default function UserAuthModal({ isOpen, onClose, onSuccess, actionLabel 
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="auth-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-fade-in"
+    <dialog
+      ref={dialogRef}
+      closedby="any"
+      onCancel={(e) => {
+        e.preventDefault();
+        e.currentTarget?.close();
+        onClose?.();
+      }}
+      aria-labelledby={`${uid}-auth-title`}
+      className="p-0 w-[min(94vw,32rem)] rounded-3xl bg-white shadow-2xl border border-slate-200 overflow-hidden m-auto backdrop:bg-slate-950/75 backdrop:backdrop-blur-xs"
     >
-      <div className="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col">
+      <div className="flex flex-col max-h-[90dvh]">
         <div className="px-6 py-5 bg-gradient-to-r from-slate-900 via-slate-850 to-slate-900 text-white relative">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
@@ -76,9 +112,9 @@ export default function UserAuthModal({ isOpen, onClose, onSuccess, actionLabel 
                 <Lock className="w-5 h-5" aria-hidden="true" />
               </div>
               <div>
-                <h3 id="auth-modal-title" className="text-base font-black tracking-tight text-white uppercase">
+                <h2 id={`${uid}-auth-title`} className="text-base font-black tracking-tight text-white uppercase">
                   Cuenta de Club ARZA SPORT
-                </h3>
+                </h2>
                 <p className="text-xs text-slate-300">
                   Registra o vincula tu club para {actionLabel}
                 </p>
@@ -149,10 +185,11 @@ export default function UserAuthModal({ isOpen, onClose, onSuccess, actionLabel 
           {tab === 'register' ? (
             <form onSubmit={handleRegister} className="space-y-3.5">
               <div>
-                <label className="block text-[11px] font-black uppercase text-slate-700 tracking-wider mb-1">
+                <label htmlFor={`${uid}-reg-name`} className="block text-[11px] font-black uppercase text-slate-700 tracking-wider mb-1">
                   Nombre y Apellidos *
                 </label>
                 <input
+                  id={`${uid}-reg-name`}
                   type="text"
                   name="name"
                   required
@@ -164,11 +201,12 @@ export default function UserAuthModal({ isOpen, onClose, onSuccess, actionLabel 
               </div>
 
               <div>
-                <label className="block text-[11px] font-black uppercase text-slate-700 tracking-wider mb-1">
+                <label htmlFor={`${uid}-reg-club`} className="block text-[11px] font-black uppercase text-slate-700 tracking-wider mb-1">
                   Nombre del Club o Escuela Deportiva
                 </label>
                 <div className="relative">
                   <input
+                    id={`${uid}-reg-club`}
                     type="text"
                     name="club"
                     placeholder="ej. Halcones FC / Academia Dragones"
@@ -176,17 +214,18 @@ export default function UserAuthModal({ isOpen, onClose, onSuccess, actionLabel 
                     onChange={handleChange}
                     className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-medium text-slate-900 focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 bg-slate-50/50"
                   />
-                  <Building className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                  <Building className="w-4 h-4 text-slate-400 absolute left-3 top-3" aria-hidden="true" />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-black uppercase text-slate-700 tracking-wider mb-1">
+                  <label htmlFor={`${uid}-reg-email`} className="block text-[11px] font-black uppercase text-slate-700 tracking-wider mb-1">
                     Correo Electrónico *
                   </label>
                   <div className="relative">
                     <input
+                      id={`${uid}-reg-email`}
                       type="email"
                       name="email"
                       required
@@ -195,16 +234,17 @@ export default function UserAuthModal({ isOpen, onClose, onSuccess, actionLabel 
                       onChange={handleChange}
                       className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-medium text-slate-900 focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 bg-slate-50/50"
                     />
-                    <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                    <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-3" aria-hidden="true" />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-black uppercase text-slate-700 tracking-wider mb-1">
+                  <label htmlFor={`${uid}-reg-phone`} className="block text-[11px] font-black uppercase text-slate-700 tracking-wider mb-1">
                     WhatsApp / Teléfono
                   </label>
                   <div className="relative">
                     <input
+                      id={`${uid}-reg-phone`}
                       type="tel"
                       name="phone"
                       placeholder="55 1234 5678"
@@ -212,17 +252,18 @@ export default function UserAuthModal({ isOpen, onClose, onSuccess, actionLabel 
                       onChange={handleChange}
                       className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-medium text-slate-900 focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 bg-slate-50/50"
                     />
-                    <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                    <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-3" aria-hidden="true" />
                   </div>
                 </div>
               </div>
 
               <div>
-                <label className="block text-[11px] font-black uppercase text-slate-700 tracking-wider mb-1">
+                <label htmlFor={`${uid}-reg-pwd`} className="block text-[11px] font-black uppercase text-slate-700 tracking-wider mb-1">
                   Contraseña de Acceso
                 </label>
                 <div className="relative">
                   <input
+                    id={`${uid}-reg-pwd`}
                     type="password"
                     name="password"
                     placeholder="••••••••"
@@ -230,7 +271,7 @@ export default function UserAuthModal({ isOpen, onClose, onSuccess, actionLabel 
                     onChange={handleChange}
                     className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-medium text-slate-900 focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 bg-slate-50/50"
                   />
-                  <KeyRound className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                  <KeyRound className="w-4 h-4 text-slate-400 absolute left-3 top-3" aria-hidden="true" />
                 </div>
               </div>
 
@@ -238,18 +279,19 @@ export default function UserAuthModal({ isOpen, onClose, onSuccess, actionLabel 
                 type="submit"
                 className="w-full mt-2 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black uppercase tracking-wider transition-all cursor-pointer shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2"
               >
-                <UserPlus className="w-4 h-4" />
+                <UserPlus className="w-4 h-4" aria-hidden="true" />
                 <span>Registrar Cuenta y Continuar</span>
               </button>
             </form>
           ) : (
             <form onSubmit={handleLogin} className="space-y-3.5">
               <div>
-                <label className="block text-[11px] font-black uppercase text-slate-700 tracking-wider mb-1">
+                <label htmlFor={`${uid}-login-email`} className="block text-[11px] font-black uppercase text-slate-700 tracking-wider mb-1">
                   Correo Electrónico
                 </label>
                 <div className="relative">
                   <input
+                    id={`${uid}-login-email`}
                     type="email"
                     name="email"
                     required
@@ -258,16 +300,17 @@ export default function UserAuthModal({ isOpen, onClose, onSuccess, actionLabel 
                     onChange={handleChange}
                     className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-medium text-slate-900 focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 bg-slate-50/50"
                   />
-                  <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                  <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-3" aria-hidden="true" />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[11px] font-black uppercase text-slate-700 tracking-wider mb-1">
+                <label htmlFor={`${uid}-login-pwd`} className="block text-[11px] font-black uppercase text-slate-700 tracking-wider mb-1">
                   Contraseña
                 </label>
                 <div className="relative">
                   <input
+                    id={`${uid}-login-pwd`}
                     type="password"
                     name="password"
                     placeholder="••••••••"
@@ -275,7 +318,7 @@ export default function UserAuthModal({ isOpen, onClose, onSuccess, actionLabel 
                     onChange={handleChange}
                     className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-medium text-slate-900 focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 bg-slate-50/50"
                   />
-                  <KeyRound className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                  <KeyRound className="w-4 h-4 text-slate-400 absolute left-3 top-3" aria-hidden="true" />
                 </div>
               </div>
 
@@ -283,13 +326,13 @@ export default function UserAuthModal({ isOpen, onClose, onSuccess, actionLabel 
                 type="submit"
                 className="w-full mt-2 py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black uppercase tracking-wider transition-all cursor-pointer shadow-md flex items-center justify-center gap-2"
               >
-                <LogIn className="w-4 h-4" />
+                <LogIn className="w-4 h-4" aria-hidden="true" />
                 <span>Iniciar Sesión de Club</span>
               </button>
             </form>
           )}
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }

@@ -114,6 +114,7 @@ export default function SizeGuideModal({
       closedby="any"
       onCancel={(e) => {
         e.preventDefault();
+        e.currentTarget?.close();
         onClose();
       }}
       aria-labelledby={`${uid}-title`}

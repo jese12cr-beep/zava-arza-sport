@@ -3,19 +3,19 @@ import { resolveAssetUrl } from '../utils/assetUrl';
 
 export default function CampaignSections({ onSelectProduct }) {
   return (
-    <div className="w-full bg-white text-[#111111]">
-      {/* Bloque Principal Nike-style: Protagonismo Fútbol + Personalización Directa Baloncesto & Dama */}
+    <div className="w-full bg-[var(--arza-bg,#ffffff)] text-[var(--arza-ink,#111111)]">
+      {/* Bloque Principal: Protagonismo Fútbol + Personalización Directa Baloncesto & Dama */}
       <section
         aria-label="Líneas destacadas ARZA SPORT"
-        className="w-full pt-2 sm:pt-4 pb-12 sm:pb-16"
+        className="w-full max-w-[1440px] mx-auto lg:px-12 pt-2 sm:pt-4 pb-12 sm:pb-16"
       >
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-0">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-0 md:rounded-2xl overflow-hidden shadow-sm">
           {/* Protagonista Principal: Fútbol (Caballero, Dama y Portero) */}
           <div className="md:col-span-7 relative aspect-[4/3] md:aspect-auto md:h-[450px] lg:h-[500px] bg-[#111111] overflow-hidden rounded-none group">
             <img
               src={resolveAssetUrl('assets/showcase/campaign_split_futbol.jpg')}
               alt="Equipación profesional de Fútbol ARZA SPORT en acción"
-              className="w-full h-full object-cover object-[50%_18%] group-hover:scale-[1.02] transition-transform duration-700"
+              className="w-full h-full object-cover object-[50%_18%] group-hover:scale-[1.02] transition-transform duration-700 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
               loading="lazy"
             />
             <div
@@ -56,7 +56,7 @@ export default function CampaignSections({ onSelectProduct }) {
             <img
               src={resolveAssetUrl('assets/showcase/campaign_split_basket.jpg')}
               alt="Equipación de Baloncesto ARZA SPORT para duela"
-              className="w-full h-full object-cover object-[50%_18%] group-hover:scale-[1.02] transition-transform duration-700"
+              className="w-full h-full object-cover object-[50%_18%] group-hover:scale-[1.02] transition-transform duration-700 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
               loading="lazy"
             />
             <div

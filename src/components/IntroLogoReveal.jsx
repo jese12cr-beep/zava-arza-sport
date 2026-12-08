@@ -43,6 +43,12 @@ export default function IntroLogoReveal({ onComplete }) {
     isClosingRef.current = true;
     setStage('closing');
 
+    try {
+      if (typeof window !== 'undefined' && window.sessionStorage) {
+        window.sessionStorage.setItem('arza_intro_seen', '1');
+      }
+    } catch {}
+
     const el = overlayRef.current;
     if (typeof document !== 'undefined') {
       document.documentElement.removeAttribute('data-arza-intro');
@@ -76,8 +82,8 @@ export default function IntroLogoReveal({ onComplete }) {
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 
-    const blankDelayMs = prefersReduced ? 350 : 650;
-    const holdLogoMs = prefersReduced ? 4050 : 4250;
+    const blankDelayMs = prefersReduced ? 40 : 650;
+    const holdLogoMs = prefersReduced ? 140 : 4250;
 
     const showLogoTimer = setTimeout(() => {
       if (!isClosingRef.current) {
@@ -108,33 +114,35 @@ export default function IntroLogoReveal({ onComplete }) {
       id="arza-intro-overlay"
       ref={overlayRef}
       data-intro-stage={stage}
-      onClick={finishIntro}
       className="arza-intro-overlay select-none"
-      role="status"
-      aria-label="ARZA SPORT"
+      aria-label="Presentación ARZA SPORT"
     >
+      <span role="status" className="visually-hidden">
+        Cargando tienda oficial ARZA SPORT
+      </span>
+      <button
+        type="button"
+        aria-label="Entrar directo a la tienda"
+        onClick={finishIntro}
+        className="absolute inset-0 w-full h-full bg-transparent cursor-pointer"
+      />
       <div
         id="arza-intro-logo"
         data-visible={stage !== 'blank' ? 'true' : 'false'}
         aria-hidden={stage === 'blank' ? 'true' : undefined}
-        className="arza-intro-logo px-6 text-center"
+        className="arza-intro-logo relative z-10 pointer-events-none px-6 text-center"
       >
         <ArzaLogo theme="dark" className="h-28 sm:h-36 md:h-44 w-auto" />
       </div>
 
-      {stage === 'logo' && (
-        <button
-          type="button"
-          id="btn-skip-intro"
-          onClick={(e) => {
-            e.stopPropagation();
-            finishIntro();
-          }}
-          className="fixed bottom-6 right-6 px-3 py-1.5 rounded-full text-[11px] font-semibold text-neutral-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-        >
-          Saltar intro →
-        </button>
-      )}
+      <button
+        type="button"
+        id="btn-skip-intro"
+        onClick={finishIntro}
+        className="fixed bottom-6 right-6 z-20 px-3.5 py-2 rounded-full text-xs font-semibold text-neutral-300 hover:text-white hover:bg-white/15 border border-white/15 transition-colors cursor-pointer"
+      >
+        Saltar intro →
+      </button>
     </div>
   );
 }
