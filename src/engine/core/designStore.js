@@ -260,7 +260,21 @@ export const ENGINE_PRODUCTS = [
   },
 ];
 
-export function getDesignsForProduct(productModelId = 'futbol_jersey_pro_vneck') {
+export const GOALKEEPER_SIGNATURE_DESIGNS = [
+  {
+    id: 'gk_apex_pro',
+    name: 'Portero Pro Apex',
+    category: 'Portero Pro',
+    fileUrl: 'procedural://gk_apex_pro',
+    baseColors: ['A', 'B', 'C'],
+    isGoalkeeperSignature: true,
+  },
+];
+
+export function getDesignsForProduct(
+  productModelId = 'futbol_jersey_pro_vneck',
+  includeGoalkeeper = false
+) {
   switch (productModelId) {
     case 'basketball_b6_hero':
       return BASKETBALL_FISH_DESIGNS;
@@ -279,7 +293,9 @@ export function getDesignsForProduct(productModelId = 'futbol_jersey_pro_vneck')
     case 'futbol_jersey_f3w_women':
     case 'futbol_jersey_pro_vneck':
     default:
-      return FOOTBALL_FISH_DESIGNS;
+      return includeGoalkeeper
+        ? [...GOALKEEPER_SIGNATURE_DESIGNS, ...FOOTBALL_FISH_DESIGNS]
+        : FOOTBALL_FISH_DESIGNS;
   }
 }
 
@@ -865,35 +881,27 @@ export const GLOVE_PAIR_UNIT_PRICE = 28.0;
 export function createDefaultGoalkeeperDesign(productId = 'futbol_jersey_pro_vneck', fieldDesign = null) {
   const keeperProductId =
     productId === 'futbol_jersey_f3w_women' ? 'futbol_jersey_f3w_women' : 'futbol_jersey_pro_vneck';
-  const fieldPrimary = (fieldDesign?.colorZones?.primary?.hex || '').toLowerCase();
-  const isFieldEmerald = /^#(059669|0f622f|10b981|16a34a)$/i.test(fieldPrimary);
 
-  const keeperColors = isFieldEmerald
-    ? {
-        primary: { hex: '#0284c7', pantone: 'PMS 2995 C', code: 'Cian Eléctrico GK', owayoCode: 'A' },
-        secondary: { hex: '#0f172a', pantone: 'PMS 289 C', code: 'Marino Profundo', owayoCode: 'B' },
-        accents: { hex: '#facc15', pantone: 'PMS 107 C', code: 'Volt Limón', owayoCode: 'C' },
-        quaternary: { hex: '#ffffff', pantone: 'PMS Bright White', code: 'White 1', owayoCode: 'D' },
-        collar: { hex: '#facc15', pantone: 'PMS 107 C', code: 'Volt Limón', owayoCode: 'K' },
-        sleeves: { hex: '#0284c7', pantone: 'PMS 2995 C', code: 'Cian Eléctrico GK', owayoCode: 'SLL/SLR' },
-      }
-    : {
-        primary: { hex: '#059669', pantone: 'PMS 3395 C', code: 'Esmeralda Portero', owayoCode: 'A' },
-        secondary: { hex: '#111111', pantone: 'PMS Black 6 C', code: 'Carbón ARZA', owayoCode: 'B' },
-        accents: { hex: '#facc15', pantone: 'PMS 107 C', code: 'Volt Limón', owayoCode: 'C' },
-        quaternary: { hex: '#ffffff', pantone: 'PMS Bright White', code: 'White 1', owayoCode: 'D' },
-        collar: { hex: '#111111', pantone: 'PMS Black 6 C', code: 'Carbón ARZA', owayoCode: 'K' },
-        sleeves: { hex: '#059669', pantone: 'PMS 3395 C', code: 'Esmeralda Portero', owayoCode: 'SLL/SLR' },
-      };
+  // Diseño base insignia Portero Pro Apex (Grafito Técnico + Obsidiana Hexagonal + Vivos Champagne)
+  // 100% personalizable por zonas (A, B, C, Cuello) y paleta HSL en el Paso 3
+  const keeperColors = {
+    primary: { hex: '#37404c', pantone: 'PMS 432 C', code: 'Grafito Técnico GK', owayoCode: 'A' },
+    secondary: { hex: '#14181f', pantone: 'PMS Black 6 C', code: 'Obsidiana Pro GK', owayoCode: 'B' },
+    accents: { hex: '#ebe1c8', pantone: 'PMS 7500 C', code: 'Champagne Satinado', owayoCode: 'C' },
+    quaternary: { hex: '#64748b', pantone: 'PMS Cool Gray 9 C', code: 'Acero Técnico', owayoCode: 'D' },
+    collar: { hex: '#14181f', pantone: 'PMS Black 6 C', code: 'Obsidiana Pro GK', owayoCode: 'K' },
+    sleeves: { hex: '#14181f', pantone: 'PMS Black 6 C', code: 'Obsidiana Pro GK', owayoCode: 'SLL/SLR' },
+  };
 
   const base = createDefaultDesignForProduct(keeperProductId, keeperColors);
   return {
     ...base,
     isGoalkeeper: true,
     sleeveLength: 'long',
-    patternId: fieldDesign?.patternId && fieldDesign.patternId !== 'pure' ? fieldDesign.patternId : base.patternId,
+    patternId: 'gk_apex_pro',
+    proCollar: 'round',
     fabricWeaveId: fieldDesign?.fabricWeaveId || base.fabricWeaveId,
-    collarStyle: fieldDesign?.collarStyle || base.collarStyle,
+    collarStyle: 'round',
     decals: fieldDesign?.decals ? structuredClone(fieldDesign.decals) : base.decals,
     variableSlots: fieldDesign?.variableSlots
       ? {

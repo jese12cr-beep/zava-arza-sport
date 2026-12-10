@@ -120,11 +120,174 @@ function getZoneClipMaskCanvas(fishUrl, partName, maskEntry, zoneLetter) {
 }
 
 /**
+ * Genera las máscaras indexadas procedurales de alta precisión para el diseño insignia
+ * `Portero Pro Apex` (`procedural://gk_apex_pro`):
+ *  - Zona A (1): Torso base + paneles interiores de manga
+ *  - Zona B (2): Canesú superior con degradado halftone hexagonal + paneles laterales micro-malla + mangas exteriores
+ *  - Zona C (3): Vivos satinados en hombros/raglán, nuca trasera y cinta interior de cuello
+ *  - Zona K (6): Cuello y puños acanalados
+ * Compatible al 100% con el LUT 32-bit para cambio instantáneo de colores por zonas y paleta HSL.
+ */
+function buildProceduralGoalkeeperApexMasks() {
+  const partMap = new Map();
+
+  const buildTorsoPanel = (isBack) => {
+    const w = 1024;
+    const h = 1024;
+    const zones = new Uint8Array(w * h);
+    zones.fill(1); // Zona A (primary)
+
+    const hexStepX = 18;
+    const hexStepY = 15.6;
+
+    for (let y = 0; y < h; y++) {
+      const yn = y / h;
+      const rowOff = y * w;
+      const waistPinch = Math.sin(yn * Math.PI) * 0.036;
+      const leftFlankEdge = 0.175 - waistPinch;
+      const rightFlankEdge = 0.825 + waistPinch;
+
+      const hexRowIdx = Math.round(y / hexStepY);
+      const hexCenterY = hexRowIdx * hexStepY;
+      const dyHex = y - hexCenterY;
+      const staggerX = (hexRowIdx & 1) ? hexStepX * 0.5 : 0;
+
+      for (let x = 0; x < w; x++) {
+        const xn = x / w;
+
+        // 1. Paneles laterales anatómicos curvos con micro-perforación transpirable (Zona B + High-B)
+        if (xn < leftFlankEdge || xn > rightFlankEdge) {
+          const isMeshDot = ((x + (y & 4)) % 8 < 2) && (y % 8 < 2);
+          zones[rowOff + x] = isMeshDot ? 45 : 2;
+          continue;
+        }
+
+        // 2. Costura sutil divisoria de los paneles laterales (1.5px)
+        if (
+          Math.abs(xn - leftFlankEdge) < 0.003 ||
+          Math.abs(xn - rightFlankEdge) < 0.003
+        ) {
+          zones[rowOff + x] = 44;
+          continue;
+        }
+
+        // 3. Canesú superior sólido + degradado halftone hexagonal hacia pecho/espalda
+        const centerArch = (1 - Math.min(1, Math.abs(xn - 0.5) * 2)) * 0.055;
+        const fadeStart = isBack ? 0.17 : 0.19;
+        const fadeEnd = (isBack ? 0.50 : 0.54) + centerArch;
+
+        if (yn <= fadeStart) {
+          zones[rowOff + x] = 2;
+        } else if (yn < fadeEnd) {
+          const t = (yn - fadeStart) / Math.max(0.01, fadeEnd - fadeStart);
+          const hexColIdx = Math.round((x - staggerX) / hexStepX);
+          const hexCenterX = hexColIdx * hexStepX + staggerX;
+          const dxHex = x - hexCenterX;
+          const maxR = hexStepX * 0.49;
+          const dotR = maxR * Math.pow(1 - t, 0.88);
+          if (dxHex * dxHex + dyHex * dyHex <= dotR * dotR) {
+            zones[rowOff + x] = 2;
+          }
+        }
+
+        // 4. Vivos satinados insignia (Zona C): hombros/raglán en frente + arco nuca en espalda
+        if (!isBack) {
+          // Línea de hombro izquierda: (0.33, 0.065) -> (0.04, 0.215)
+          if (xn >= 0.03 && xn <= 0.34) {
+            const p = (0.34 - xn) / 0.31;
+            const lineY = 0.068 + p * 0.145 + Math.pow(p, 2.2) * 0.03;
+            if (Math.abs(yn - lineY) < 0.0068) {
+              zones[rowOff + x] = 3;
+            }
+          }
+          // Línea de hombro derecha: (0.66, 0.065) -> (0.97, 0.215)
+          if (xn >= 0.66 && xn <= 0.97) {
+            const p = (xn - 0.66) / 0.31;
+            const lineY = 0.068 + p * 0.145 + Math.pow(p, 2.2) * 0.03;
+            if (Math.abs(yn - lineY) < 0.0068) {
+              zones[rowOff + x] = 3;
+            }
+          }
+        } else {
+          // Vivo satinado trasero en la nuca (arco limpio bajo el cuello)
+          if (xn >= 0.36 && xn <= 0.64) {
+            const dFromMid = (xn - 0.5) / 0.14;
+            const neckArcY = 0.072 - (1 - dFromMid * dFromMid) * 0.01;
+            if (Math.abs(yn - neckArcY) < 0.006) {
+              zones[rowOff + x] = 3;
+            }
+          }
+        }
+      }
+    }
+
+    return { width: w, height: h, zones };
+  };
+
+  const buildSleevePanel = () => {
+    const w = 512;
+    const h = 512;
+    const zones = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) {
+      const yn = y / h;
+      const rowOff = y * w;
+      for (let x = 0; x < w; x++) {
+        const xn = x / w;
+        // Construcción bicolor de manga: exterior Zona B + panel interior axila/antebrazo Zona A
+        const isInnerGusset = xn < 0.185 || xn > 0.815;
+        let z = isInnerGusset ? 1 : 2;
+        // Vivo superior sutil en copa de hombro conectando con el piping frontal
+        if (!isInnerGusset && yn > 0.015 && yn < 0.042 && xn > 0.34 && xn < 0.66) {
+          z = 3;
+        }
+        zones[rowOff + x] = z;
+      }
+    }
+    return { width: w, height: h, zones };
+  };
+
+  const buildCollarPanel = () => {
+    const w = 256;
+    const h = 128;
+    const zones = new Uint8Array(w * h);
+    zones.fill(6); // Zona K (cuello)
+    for (let y = 0; y < h; y++) {
+      const yn = y / h;
+      const rowOff = y * w;
+      for (let x = 0; x < w; x++) {
+        const xn = x / w;
+        // Cinta interior de contraste en la nuca (Zona C)
+        if (yn >= 0.14 && yn <= 0.24 && xn >= 0.30 && xn <= 0.70) {
+          zones[rowOff + x] = 3;
+        }
+      }
+    }
+    return { width: w, height: h, zones };
+  };
+
+  partMap.set('Front', buildTorsoPanel(false));
+  partMap.set('Back', buildTorsoPanel(true));
+  partMap.set('LeftArm', buildSleevePanel());
+  partMap.set('RightArm', buildSleevePanel());
+  partMap.set('Collar', buildCollarPanel());
+  partMap.set('Krageneinfass', buildCollarPanel());
+  return partMap;
+}
+
+/**
  * Desempaqueta un archivo `.fish` (ZIP Store `method=0`) en el navegador y extrae los índices de zona `0..255` por pieza.
  */
 export async function loadFishDesignMasks(fishUrl) {
   if (!fishUrl) {
     return new Map();
+  }
+  if (fishUrl === 'procedural://gk_apex_pro') {
+    if (!decodedFishCache.has(fishUrl)) {
+      const masks = buildProceduralGoalkeeperApexMasks();
+      decodedFishCache.set(fishUrl, Promise.resolve(masks));
+      resolvedFishMasksCache.set(fishUrl, masks);
+    }
+    return decodedFishCache.get(fishUrl);
   }
   const resolvedUrl = resolveAssetUrl(fishUrl);
   if (decodedFishCache.has(fishUrl)) {
@@ -308,7 +471,8 @@ export async function loadFishDesignMasks(fishUrl) {
 }
 
 export function resolveActiveFishDesignMeta(design) {
-  const catalog = getDesignsForProduct(design.productModelId);
+  const includeGk = Boolean(design?.isGoalkeeper || design?.patternId === 'gk_apex_pro');
+  const catalog = getDesignsForProduct(design.productModelId, includeGk);
   return catalog.find((d) => d.id === design.patternId) || catalog[0];
 }
 

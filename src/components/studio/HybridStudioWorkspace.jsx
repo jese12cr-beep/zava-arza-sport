@@ -420,8 +420,12 @@ export default function HybridStudioWorkspace({
   }, [currentProduct.gender, isUnisexSharedProduct, genderModule]);
 
   const availableFishDesigns = useMemo(
-    () => getDesignsForProduct(design.productModelId),
-    [design.productModelId]
+    () =>
+      getDesignsForProduct(
+        design.productModelId,
+        activeKitRole === 'goalkeeper' || Boolean(design.isGoalkeeper)
+      ),
+    [design.productModelId, activeKitRole, design.isGoalkeeper]
   );
   const droppablePanels = useMemo(
     () => getDroppablePanelsForProduct(design.productModelId),

@@ -392,7 +392,7 @@ export default function GuidedStepWizardPanel({
       const cat = d.category || 'Clásico';
       counts.set(cat, (counts.get(cat) || 0) + 1);
     }
-    const ordered = ['Clásico', 'Moderno', 'Rayas', 'Geométrico', 'Degradado', 'Minimalista'];
+    const ordered = ['Portero Pro', 'Clásico', 'Moderno', 'Rayas', 'Geométrico', 'Degradado', 'Minimalista'];
     const dynamicCats = [
       ...ordered.filter((c) => counts.has(c)),
       ...[...counts.keys()].filter((c) => !ordered.includes(c)),

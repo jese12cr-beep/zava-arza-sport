@@ -239,6 +239,28 @@ export function createGarmentSurfaceSet(maxAniso = 4, initialPlayerSize = 'L', {
     side: THREE.DoubleSide,
   });
 
+  // Materiales dedicados para detalles 3D de Portero Manga Larga (vivos satinados + coderas acolchadas neopreno)
+  partMaterials.GoalkeeperPiping = new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color('#f2ead7'),
+    roughness: 0.34,
+    metalness: 0.08,
+    sheen: 0.42,
+    sheenRoughness: 0.45,
+    sheenColor: new THREE.Color('#ffffff'),
+    side: THREE.DoubleSide,
+  });
+  partMaterials.GoalkeeperElbowPad = new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color('#181c22'),
+    bumpMap: ribBumpTex,
+    bumpScale: 0.0035,
+    roughness: 0.78,
+    metalness: 0.03,
+    sheen: 0.16,
+    sheenRoughness: 0.72,
+    sheenColor: new THREE.Color('#94a3b8'),
+    side: THREE.DoubleSide,
+  });
+
   const dispose = () => {
     Object.values(partTextures).forEach((t) => t.dispose());
     Object.values(partMaterials).forEach((m) => m.dispose());
@@ -303,6 +325,30 @@ export function paintGarmentSurfaceSet(
       if (mat) mat.needsUpdate = true;
     }
     tex.needsUpdate = true;
+  }
+
+  // Sincronizar vivos satinados (piping) y tono de coderas acolchadas 3D de portero con la paleta activa
+  const pipingMat = surfaceSet.partMaterials?.GoalkeeperPiping;
+  if (pipingMat) {
+    const accentHex = design.colorZones?.accents?.hex || '#f2ead7';
+    const primaryHex = (design.colorZones?.primary?.hex || '#111111').toLowerCase();
+    const resolvedPiping =
+      accentHex.toLowerCase() === primaryHex ? '#f2ead7' : accentHex;
+    pipingMat.color.set(resolvedPiping);
+    pipingMat.needsUpdate = true;
+  }
+
+  const elbowPadMat = surfaceSet.partMaterials?.GoalkeeperElbowPad;
+  if (elbowPadMat) {
+    const padBaseHex =
+      design.colorZones?.collar?.hex ||
+      design.colorZones?.secondary?.hex ||
+      '#181c22';
+    const c = new THREE.Color(padBaseHex);
+    // Oscurecer hacia acabado neopreno mate técnico conservando armonía con la equipación
+    c.lerp(new THREE.Color('#11151b'), 0.62);
+    elbowPadMat.color.copy(c);
+    elbowPadMat.needsUpdate = true;
   }
 }
 
