@@ -675,7 +675,7 @@ export default function GuidedStepWizardPanel({
       } else {
         onUpdateVariableSlotsBatch(
           {
-            playerNumberBack: { fillHex2: hex, inlineHex: hex },
+            playerNumberBack: { fillHex2: hex },
             playerNameBack: { fillHex2: hex },
             playerNumberFront: { fillHex2: hex },
             playerNumberSleeve: { fillHex2: hex },
@@ -701,7 +701,8 @@ export default function GuidedStepWizardPanel({
       } else {
         onUpdateVariableSlotsBatch(
           {
-            playerNumberBack: nextPatch,
+            playerNumberBack:
+              effectId === 'solid' ? { ...nextPatch, inlineHex: '' } : nextPatch,
             playerNameBack: nextPatch,
             playerNumberFront: nextPatch,
             playerNumberSleeve: nextPatch,
@@ -2257,6 +2258,19 @@ export default function GuidedStepWizardPanel({
                 <div className="flex flex-wrap gap-1">
                   {TEXT_EFFECT_PRESETS.map((ef) => {
                     const isActive = activeDorsalEffect === ef.id;
+                    const c1 = activeDorsalFillHex || '#ffffff';
+                    const c2 = activeDorsalFillHex2 || '#fa5400';
+                    const swatchStyle =
+                      ef.id === 'bicolor_outline'
+                        ? { backgroundColor: c1, boxShadow: `0 0 0 2px ${c2}` }
+                        : ef.id === 'bicolor_split'
+                        ? { background: `linear-gradient(180deg, ${c1} 50%, ${c2} 50%)` }
+                        : ef.id === 'gradient_vertical' || ef.id === 'gradient_neon'
+                        ? {
+                            background: `linear-gradient(180deg, ${c1} 10%, ${c2} 100%)`,
+                            boxShadow: ef.id === 'gradient_neon' ? '1px 1px 0 rgba(0,0,0,0.45)' : undefined,
+                          }
+                        : { backgroundColor: c1 };
                     return (
                       <button
                         key={ef.id}
@@ -2267,13 +2281,18 @@ export default function GuidedStepWizardPanel({
                           applyDorsalTextEffect(ef.id);
                           onToast?.(`Efecto ${ef.label} aplicado a nombre y número`);
                         }}
-                        className={`px-2 py-1 rounded-lg text-[10px] font-bold border cursor-pointer transition-all ${
+                        className={`px-2 py-1 rounded-lg text-[10px] font-bold border inline-flex items-center gap-1.5 cursor-pointer transition-all ${
                           isActive
                             ? 'bg-[#111111] text-white border-[#111111]'
                             : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-400'
                         }`}
                       >
-                        {ef.label}
+                        <span
+                          aria-hidden="true"
+                          className="w-2.5 h-2.5 rounded-full border border-slate-400/70 shrink-0"
+                          style={swatchStyle}
+                        />
+                        <span>{ef.label}</span>
                       </button>
                     );
                   })}
@@ -2407,8 +2426,8 @@ export default function GuidedStepWizardPanel({
                           }`}
                         >
                           <div
-                            className="text-sm font-black tracking-wide leading-none truncate"
-                            style={{ fontFamily: f.family }}
+                            className="text-sm tracking-wide leading-none truncate"
+                            style={{ fontFamily: f.family, fontWeight: f.weight }}
                           >
                             10 ARZA
                           </div>
@@ -2521,6 +2540,54 @@ export default function GuidedStepWizardPanel({
                             <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                           </button>
                         </div>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <select
+                          aria-label={`Tipografía de texto ${td.text}`}
+                          value={td.fontFamily || "'Bebas Neue', sans-serif"}
+                          onChange={(e) =>
+                            onUpdateDecal(td.id, { fontFamily: e.target.value }, true)
+                          }
+                          className="flex-1 min-w-[115px] h-7 px-2 rounded-lg bg-slate-50 border border-slate-200 text-[10px] font-bold text-slate-800 cursor-pointer"
+                        >
+                          {SPORT_FONTS.map((f) => (
+                            <option key={f.id} value={f.family}>
+                              {f.name}
+                            </option>
+                          ))}
+                        </select>
+                        <select
+                          aria-label={`Efecto de texto ${td.text}`}
+                          value={td.textEffect || 'solid'}
+                          onChange={(e) =>
+                            onUpdateDecal(
+                              td.id,
+                              {
+                                textEffect: e.target.value,
+                                fillHex2: td.fillHex2 || activeDorsalFillHex2 || '#fa5400',
+                              },
+                              true
+                            )
+                          }
+                          className="h-7 px-1.5 rounded-lg bg-slate-50 border border-slate-200 text-[10px] font-bold text-slate-800 cursor-pointer"
+                        >
+                          {TEXT_EFFECT_PRESETS.map((ef) => (
+                            <option key={ef.id} value={ef.id}>
+                              {ef.label}
+                            </option>
+                          ))}
+                        </select>
+                        {(td.textEffect || 'solid') !== 'solid' && (
+                          <input
+                            type="color"
+                            aria-label={`Color secundario texto ${td.text}`}
+                            value={td.fillHex2 || '#fa5400'}
+                            onChange={(e) =>
+                              onUpdateDecal(td.id, { fillHex2: e.target.value }, false)
+                            }
+                            className="w-7 h-7 rounded-lg border border-slate-300 cursor-pointer bg-white shrink-0"
+                          />
+                        )}
                       </div>
                       {!isAccessory && (
                         <div className="flex flex-wrap gap-1">

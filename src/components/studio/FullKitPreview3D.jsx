@@ -22,7 +22,7 @@ import {
   loadFishDesignMasks,
   resolveActiveFishDesignMeta,
 } from '../../engine/compositor/fishPartCompositor';
-import { ENGINE_PRODUCTS } from '../../engine/core/designStore';
+import { ENGINE_PRODUCTS, resolveSportFontWeight } from '../../engine/core/designStore';
 import { resolveAssetUrl } from '../../utils/assetUrl';
 
 const KIT_CAMERA_PRESETS = {
@@ -526,6 +526,53 @@ export default function FullKitPreview3D({
         setCameraPreset('three_quarter');
         setIsLoadingModels(false);
         st.renderNow();
+
+        // Si alguna fuente deportiva todavía se está descargando, repintar las texturas apenas quede lista
+        const fontSet = typeof document !== 'undefined' ? document.fonts : null;
+        if (fontSet) {
+          const usedFams = new Set();
+          [activeTopDesign, activeBottomDesign].forEach((d) => {
+            Object.values(d?.variableSlots || {}).forEach((sl) => {
+              if (sl?.fontFamily) usedFams.add(sl.fontFamily);
+            });
+            (d?.decals || []).forEach((dc) => {
+              if (dc?.type === 'STATIC_TEXT' && dc?.fontFamily) usedFams.add(dc.fontFamily);
+            });
+          });
+          const missing = Array.from(usedFams)
+            .map((fam) => {
+              const spec = `${resolveSportFontWeight(fam)} 48px ${fam}`;
+              if (typeof fontSet.check === 'function' && fontSet.check(spec)) return null;
+              return fontSet.load(spec).catch(() => null);
+            })
+            .filter(Boolean);
+          if (missing.length > 0) {
+            Promise.all(missing).then(() => {
+              if (cancelled || !sceneRef.current) return;
+              paintGarmentSurfaceSet(
+                st.topSurface,
+                topPresentParts.length ? topPresentParts : ALL_POSSIBLE_MESH_PARTS,
+                activeTopDesign,
+                activePlayer,
+                artworkRegistry,
+                topMasks,
+                null
+              );
+              if (botTemplate && activeBottomDesign) {
+                paintGarmentSurfaceSet(
+                  st.bottomSurface,
+                  bottomPresentParts.length ? bottomPresentParts : ALL_POSSIBLE_MESH_PARTS,
+                  activeBottomDesign,
+                  activePlayer,
+                  artworkRegistry,
+                  botMasks,
+                  null
+                );
+              }
+              st.renderNow();
+            });
+          }
+        }
       })
       .catch(() => {
         if (!cancelled) setIsLoadingModels(false);

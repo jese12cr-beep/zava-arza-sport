@@ -67,6 +67,7 @@ import {
   VECTOR_CREST_PRESETS,
   FABRIC_WEAVES,
   SPORT_FONTS,
+  TEXT_EFFECT_PRESETS,
   VOLUME_TIERS,
   calculateStudioGrandTotal,
   computeOwayoAutoContrastHex,
@@ -3598,27 +3599,69 @@ export default function HybridStudioWorkspace({
                         </div>
                       </div>
 
-                      {/* Tipografía Atlética */}
+                      {/* Efectos Doble Color y Degradado (Modo Pro) */}
                       <div>
-                        <label className="text-xs font-bold text-slate-700 block mb-1.5">Tipografía Atlética Oficial:</label>
-                        <div className="grid grid-cols-3 gap-1.5">
-                          {SPORT_FONTS.slice(0, 6).map((f) => (
+                        <span className="text-xs font-bold text-slate-700 block mb-1.5">Efecto de Letra (Doble Color / Degradado):</span>
+                        <div className="flex flex-wrap gap-1">
+                          {TEXT_EFFECT_PRESETS.map((ef) => {
+                            const isEfActive = (design.variableSlots?.playerNumberBack?.textEffect || 'solid') === ef.id;
+                            return (
+                              <button
+                                key={ef.id}
+                                type="button"
+                                aria-pressed={isEfActive}
+                                onClick={() =>
+                                  updateVariableSlotsBatch(
+                                    {
+                                      playerNumberBack:
+                                        ef.id === 'solid'
+                                          ? { textEffect: ef.id, inlineHex: '' }
+                                          : { textEffect: ef.id },
+                                      playerNameBack: { textEffect: ef.id },
+                                      playerNumberFront: { textEffect: ef.id },
+                                      playerNumberSleeve: { textEffect: ef.id },
+                                      playerNumberShorts: { textEffect: ef.id },
+                                    },
+                                    true
+                                  )
+                                }
+                                className={`px-2 py-1 rounded-lg text-[10px] font-bold border cursor-pointer transition-all ${
+                                  isEfActive
+                                    ? 'bg-[#111111] text-white border-[#111111]'
+                                    : 'bg-white text-slate-700 border-slate-300 hover:border-slate-500'
+                                }`}
+                              >
+                                {ef.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {/* Tipografía Atlética (24 fuentes completas) */}
+                      <div>
+                        <label className="text-xs font-bold text-slate-700 block mb-1.5">
+                          Tipografía Atlética Oficial ({SPORT_FONTS.length}):
+                        </label>
+                        <div className="grid grid-cols-3 gap-1.5 max-h-[168px] overflow-y-auto pr-0.5">
+                          {SPORT_FONTS.map((f) => (
                             <button
                               key={f.id}
                               type="button"
-                              style={{ fontFamily: f.family }}
+                              style={{ fontFamily: f.family, fontWeight: f.weight }}
                               onClick={() => {
                                 updateVariableSlotsBatch(
                                   {
                                     playerNumberBack: { fontFamily: f.family },
                                     playerNameBack: { fontFamily: f.family },
                                     playerNumberFront: { fontFamily: f.family },
+                                    playerNumberSleeve: { fontFamily: f.family },
                                     playerNumberShorts: { fontFamily: f.family },
                                   },
                                   true
                                 );
                               }}
-                              className={`py-2 px-1 rounded-xl text-xs font-black border transition-all cursor-pointer truncate shadow-xs ${
+                              className={`py-2 px-1 rounded-xl text-xs border transition-all cursor-pointer truncate shadow-xs ${
                                 design.variableSlots?.playerNumberBack?.fontFamily === f.family
                                   ? 'bg-amber-400 text-slate-950 border-amber-500 ring-2 ring-amber-400/40'
                                   : 'bg-white text-slate-900 border-slate-300 hover:border-slate-400 hover:bg-slate-50'

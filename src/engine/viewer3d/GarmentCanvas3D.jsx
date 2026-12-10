@@ -28,7 +28,7 @@ import {
   loadFishDesignMasks,
   resolveActiveFishDesignMeta,
 } from '../compositor/fishPartCompositor';
-import { ENGINE_PRODUCTS } from '../core/designStore';
+import { ENGINE_PRODUCTS, resolveSportFontWeight } from '../core/designStore';
 import {
   getPartSpec,
   evaluateDecalPlacement,
@@ -879,7 +879,7 @@ export default function GarmentCanvas3D({
     return () => cancelAnimationFrame(raf);
   }, [isVisible]);
 
-  // Re-componer de inmediato en 3D cuando un escudo o sponsor oficial en alta resolución termina de cargarse
+  // Re-componer de inmediato en 3D cuando un escudo, sponsor o Google Font termina de cargarse
   useEffect(() => {
     const handleAssetLoaded = () => {
       setFishVersionTick((n) => n + 1);
@@ -888,11 +888,54 @@ export default function GarmentCanvas3D({
     window.addEventListener('atletiq:crest-loaded', handleAssetLoaded);
     window.addEventListener('atletiq:sponsor-loaded', handleAssetLoaded);
 
+    let cancelled = false;
+    const fontSet = typeof document !== 'undefined' ? document.fonts : null;
+    if (fontSet?.ready) {
+      fontSet.ready.then(() => {
+        if (!cancelled) setFishVersionTick((n) => n + 1);
+      });
+    }
+
     return () => {
+      cancelled = true;
       window.removeEventListener('atletiq:crest-loaded', handleAssetLoaded);
       window.removeEventListener('atletiq:sponsor-loaded', handleAssetLoaded);
     };
   }, []);
+
+  // Asegurar carga real en `document.fonts` de las fuentes deportivas activas antes de pintar Canvas 2D
+  const activeFontSignature = (() => {
+    const families = new Set();
+    Object.values(design?.variableSlots || {}).forEach((sl) => {
+      if (sl?.fontFamily) families.add(sl.fontFamily);
+    });
+    (design?.decals || []).forEach((d) => {
+      if (d?.type === 'STATIC_TEXT' && d?.fontFamily) families.add(d.fontFamily);
+    });
+    return Array.from(families).sort().join('|');
+  })();
+
+  useEffect(() => {
+    const fontSet = typeof document !== 'undefined' ? document.fonts : null;
+    if (!fontSet || !activeFontSignature) return;
+    let cancelled = false;
+    const families = activeFontSignature.split('|').filter(Boolean);
+    const pendingLoads = families
+      .map((fam) => {
+        const spec = `${resolveSportFontWeight(fam)} 48px ${fam}`;
+        if (typeof fontSet.check === 'function' && fontSet.check(spec)) return null;
+        return fontSet.load(spec).catch(() => null);
+      })
+      .filter(Boolean);
+    if (pendingLoads.length > 0) {
+      Promise.all(pendingLoads).then(() => {
+        if (!cancelled) setFishVersionTick((n) => n + 1);
+      });
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [activeFontSignature]);
 
   // 8. Selección y Arrastre Directo Raycast UV a 60 FPS (Decals + Slots Variables + Respeto a `Fijar objeto`)
   const handlePointerDown = (e) => {

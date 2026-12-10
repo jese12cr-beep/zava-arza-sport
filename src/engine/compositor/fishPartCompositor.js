@@ -11,7 +11,7 @@
  */
 
 import { getPartSpec, resolveMirlKeyForProduct, computeAutoCondenseScaleX } from '../core/boundingBoxMath';
-import { getDesignsForProduct, computeOwayoAutoContrastHex } from '../core/designStore';
+import { getDesignsForProduct, computeOwayoAutoContrastHex, resolveSportFontWeight } from '../core/designStore';
 import { getFilteredArtworkDrawable } from '../core/dpiValidator';
 import { drawLigaMxGraphicMm, drawLigaMxCrestMm } from './ligaMxKitsEngine';
 import { drawUclGraphicMm, drawUclCrestMm } from './uclKitsEngine';
@@ -673,7 +673,8 @@ function drawStyledTextMm(ctx, {
 }) {
   if (!text) return;
   ctx.save();
-  ctx.font = `900 ${fontSizeMm}px ${fontFamily}`;
+  const nativeWeight = resolveSportFontWeight(fontFamily);
+  ctx.font = `${nativeWeight} ${fontSizeMm}px ${fontFamily}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.lineJoin = 'round';
@@ -973,7 +974,7 @@ export function composeGarmentPartCanvas(
         fillHex2: numSlot.fillHex2 || numSlot.inlineHex || '',
         outlineHex: numSlot.outlineHex || '#0c2340',
         outlineWidthMm: numSlot.outlineWidthMm ?? 4.8,
-        outline2Hex: numSlot.inlineHex || '',
+        outline2Hex: numSlot.textEffect === 'bicolor_outline' ? (numSlot.inlineHex || '') : '',
         textEffect: numSlot.textEffect || 'solid',
       });
       ctx.restore();
