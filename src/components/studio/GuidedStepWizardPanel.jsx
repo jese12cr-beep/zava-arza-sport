@@ -276,8 +276,12 @@ export default function GuidedStepWizardPanel({
   const executeConfirmedStepTransition = () => {
     if (!pendingStepConfirm) return;
     const clamped = pendingStepConfirm.targetStep;
+    const leavingStep1 = wizardStep === 1 && clamped === 2;
     setPendingStepConfirm(null);
     didUserSwitchStepRef.current = true;
+    if (leavingStep1 && isSoccerProduct && activeKitRole !== 'field') {
+      onSwitchKitRole?.('field');
+    }
     onStepChange(clamped);
     if (!isAccessory) {
       onCameraFocus?.(clamped === 4 ? 'front' : 'three_quarter');
@@ -565,7 +569,7 @@ export default function GuidedStepWizardPanel({
       targetPanel = pickPanel('front');
       sp = getPartSpec(design.productModelId, targetPanel);
       u = sp.snapCenterU ?? 0.5;
-      v = 0.34;
+      v = 0.44;
       camera = 'front';
     } else if (spotKey === 'back_top') {
       targetPanel = pickPanel('back');
@@ -590,8 +594,8 @@ export default function GuidedStepWizardPanel({
         ? 'front_left'
         : pickPanel('front');
       sp = getPartSpec(design.productModelId, targetPanel);
-      u = targetPanel === 'front_left' ? 0.38 : 0.36;
-      v = 0.25;
+      u = targetPanel === 'front_left' ? 0.38 : 0.645;
+      v = 0.26;
       camera = 'front';
     }
 
@@ -612,8 +616,8 @@ export default function GuidedStepWizardPanel({
   const isSpotActiveForDecal = (decal, spotKey) => {
     const sp = getPartSpec(design.productModelId, decal.panel || 'front');
     const relU = sp?.widthMm ? (decal.centerMm?.x ?? 0) / sp.widthMm : 0.5;
-    if (spotKey === 'chest_left') return decal.panel === 'front' && relU < 0.44;
-    if (spotKey === 'chest_center') return decal.panel === 'front' && relU >= 0.44;
+    if (spotKey === 'chest_left') return decal.panel === 'front' && relU > 0.56;
+    if (spotKey === 'chest_center') return decal.panel === 'front' && relU <= 0.56;
     if (spotKey === 'back_top') return decal.panel === 'back';
     if (spotKey === 'sleeve_right') return decal.panel === 'right_arm';
     if (spotKey === 'sleeve_left') return decal.panel === 'left_arm';
@@ -2756,7 +2760,7 @@ export default function GuidedStepWizardPanel({
                           </div>
                           <div className="text-[11px] text-slate-600">
                             {isSoccerProduct
-                              ? `${rosterComposition.playerUnits} ${rosterComposition.playerUnits === 1 ? 'Jugador' : 'Jugadores'} · ${rosterComposition.keeperUnits} Portero M.L.`
+                              ? `${rosterComposition.playerUnits} ${rosterComposition.playerUnits === 1 ? 'Jugador' : 'Jugadores'} · ${rosterComposition.keeperUnits} Portero M.L.${rosterComposition.glovePairs > 0 ? ` · +${rosterComposition.glovePairs} Guantes` : ''}`
                               : `${totalUnits} prendas (${rosterSizeSummary || 'L'})`}
                           </div>
                         </div>

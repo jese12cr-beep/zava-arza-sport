@@ -433,7 +433,10 @@ export default function FullKitPreview3D({
           st.topSurface.partMaterials,
           st.topSurface.neckLabelMat,
           st.topSurface.hemFlagMat,
-          { sleeveLength: topSleeveLength }
+          {
+            sleeveLength: topSleeveLength,
+            collarStyle: activeTopDesign?.proCollar || 'v_neck',
+          }
         );
         const topPresentParts = topTemplate.parts
           .map((p) => p.name)
@@ -513,7 +516,11 @@ export default function FullKitPreview3D({
         st.topBaseY = topGroup.position.y;
         st.bottomBaseY = bottomGroup ? bottomGroup.position.y : 0;
         st.setTransition(true);
-        st.meshSummary.topMeshNames = topPresentParts;
+        const topRenderedMeshes = [];
+        topGroup.traverse((obj) => {
+          if (obj.isMesh && obj.name) topRenderedMeshes.push(obj.name);
+        });
+        st.meshSummary.topMeshNames = topRenderedMeshes.length ? topRenderedMeshes : topPresentParts;
         st.meshSummary.bottomMeshNames = bottomPresentParts;
         st.meshSummary.ready = true;
         setCameraPreset('three_quarter');

@@ -22,6 +22,7 @@ import {
   Save,
   ClipboardCheck,
   ChevronLeft,
+  ChevronRight,
   X,
   AlertTriangle,
   CheckCircle2,
@@ -522,6 +523,27 @@ export default function HybridStudioWorkspace({
     () => sortRosterForDisplay(roster, isSoccerProduct),
     [roster, isSoccerProduct]
   );
+  const playerPillScrollerRef = useRef(null);
+  const activeOrderedIdx = Math.max(
+    0,
+    orderedRoster.findIndex((o) => o.origIdx === activeRosterIndex)
+  );
+  const stepRosterViewerSelection = (delta) => {
+    if (!orderedRoster.length) return;
+    const nextOrderedIdx =
+      (activeOrderedIdx + delta + orderedRoster.length) % orderedRoster.length;
+    const target = orderedRoster[nextOrderedIdx];
+    if (!target) return;
+    setActiveRosterIndex(target.origIdx);
+    if (isSoccerProduct) {
+      onSwitchKitRole?.(target.isKeeper ? 'goalkeeper' : 'field');
+    }
+    const container = playerPillScrollerRef.current;
+    const btn = container?.querySelectorAll('button')?.[nextOrderedIdx];
+    if (btn && typeof btn.scrollIntoView === 'function') {
+      btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    }
+  };
   const totalUnits = rosterComposition.totalUnits;
   const totalPrice = unifiedTotals.garmentsTotal;
   const glovesTotal = unifiedTotals.glovesTotal;
@@ -632,11 +654,55 @@ export default function HybridStudioWorkspace({
     });
   };
 
+  const relocateDefaultBrandForCenterItem = (decalsList, productModelId) => {
+    const frontSpec = getPartSpec(productModelId, 'front');
+    if (!frontSpec?.widthMm || !frontSpec?.heightMm) return decalsList;
+    const hasCenterUserItem = decalsList.some((d) => {
+      if (!d || d.isFixed || d.id === 'decal_main_sponsor' || d.id === 'decal_bball_team') {
+        return false;
+      }
+      if (d.panel !== 'front') return false;
+      const cx = d.centerMm?.x ?? 0;
+      const cy = d.centerMm?.y ?? 0;
+      return (
+        cx >= frontSpec.widthMm * 0.34 &&
+        cx <= frontSpec.widthMm * 0.66 &&
+        cy >= frontSpec.heightMm * 0.32 &&
+        cy <= frontSpec.heightMm * 0.64
+      );
+    });
+    if (!hasCenterUserItem) return decalsList;
+    return decalsList.map((d) => {
+      if (
+        (d.id === 'decal_main_sponsor' || d.id === 'decal_bball_team') &&
+        d.panel === 'front' &&
+        (d.centerMm?.y ?? 0) > frontSpec.heightMm * 0.3
+      ) {
+        return {
+          ...d,
+          centerMm: {
+            x: +(frontSpec.widthMm * 0.5).toFixed(1),
+            y: +(frontSpec.heightMm * 0.265).toFixed(1),
+          },
+          sizeMm: { width: 48, height: 42 },
+        };
+      }
+      return d;
+    });
+  };
+
   const updateDecal = (decalId, patch, recordHistory = false) => {
+    const nextList = allDecals.map((d) => (d.id === decalId ? { ...d, ...patch } : d));
+    const finalDecals =
+      decalId !== 'decal_main_sponsor' &&
+      decalId !== 'decal_bball_team' &&
+      (patch?.panel === 'front' || patch?.centerMm)
+        ? relocateDefaultBrandForCenterItem(nextList, design.productModelId)
+        : nextList;
     onCommitDesign(
       {
         ...design,
-        decals: allDecals.map((d) => (d.id === decalId ? { ...d, ...patch } : d)),
+        decals: finalDecals,
       },
       recordHistory
     );
@@ -749,11 +815,22 @@ export default function HybridStudioWorkspace({
     setIsEditingLogoDetail(false);
   };
 
-  const insertArtworkOnPanel = (processed, targetPanel = panel2D) => {
+  const insertArtworkOnPanel = (processed, targetPanel = panel2D, existingDecals = allDecals) => {
     const validPanel = droppablePanels.some((p) => p.panelId === targetPanel)
       ? targetPanel
       : droppablePanels[0]?.panelId || 'front';
     const spec = getPartSpec(design.productModelId, validPanel);
+    const hasHeartBadge =
+      validPanel === 'front' &&
+      existingDecals.some(
+        (d) =>
+          d &&
+          !d.isFixed &&
+          d.panel === 'front' &&
+          (d.centerMm?.x ?? 0) > spec.widthMm * 0.56 &&
+          (d.centerMm?.y ?? 0) < spec.heightMm * 0.34
+      );
+    const placeOnHeart = validPanel === 'front' && !hasHeartBadge;
     const defaultWidthMm =
       validPanel === 'collar'
         ? 38
@@ -761,9 +838,21 @@ export default function HybridStudioWorkspace({
         ? 72
         : validPanel.includes('leg')
         ? 84
+        : placeOnHeart
+        ? 78
+        : validPanel === 'front'
+        ? 144
         : 112;
     const defaultHeightMm = Math.max(14, Math.round(defaultWidthMm / (processed.aspectRatio || 1)));
-    const maxZ = allDecals.reduce((m, d) => Math.max(m, d.zIndex ?? 10), 10);
+    const maxZ = existingDecals.reduce((m, d) => Math.max(m, d.zIndex ?? 10), 10);
+    const targetU = placeOnHeart ? 0.645 : spec.snapCenterU;
+    const targetV = placeOnHeart
+      ? 0.26
+      : validPanel === 'front'
+      ? 0.44
+      : validPanel.includes('leg')
+      ? 0.62
+      : 0.48;
 
     return {
       id: `decal_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
@@ -774,8 +863,8 @@ export default function HybridStudioWorkspace({
       clampToZone: 'ALL',
       pinned: false,
       centerMm: {
-        x: +(spec.widthMm * spec.snapCenterU).toFixed(1),
-        y: +(spec.heightMm * (validPanel === 'front' ? 0.34 : validPanel.includes('leg') ? 0.62 : 0.48)).toFixed(1),
+        x: +(spec.widthMm * targetU).toFixed(1),
+        y: +(spec.heightMm * targetV).toFixed(1),
       },
       sizeMm: { width: defaultWidthMm, height: defaultHeightMm },
       scale: 1,
@@ -807,14 +896,18 @@ export default function HybridStudioWorkspace({
     for (const file of files) {
       const processed = await processUploadedArtwork(file);
       onRegisterArtwork(processed.artworkId, processed);
-      added.push(insertArtworkOnPanel(processed, panel2D));
+      added.push(insertArtworkOnPanel(processed, panel2D, [...allDecals, ...added]));
     }
 
     if (added.length > 0) {
+      const nextDecals = relocateDefaultBrandForCenterItem(
+        [...allDecals, ...added],
+        design.productModelId
+      );
       onCommitDesign(
         {
           ...design,
-          decals: [...allDecals, ...added],
+          decals: nextDecals,
         },
         true
       );
@@ -838,8 +931,8 @@ export default function HybridStudioWorkspace({
     const spec = getPartSpec(design.productModelId, validPanel);
     const maxZ = allDecals.reduce((m, d) => Math.max(m, d.zIndex ?? 10), 10);
     const isLegPanel = validPanel.includes('leg');
-    const u = validPanel === 'front' ? 0.36 : isLegPanel ? spec.defaultPlaceU ?? spec.snapCenterU : spec.snapCenterU;
-    const v = validPanel === 'front' ? 0.24 : isLegPanel ? spec.defaultPlaceV ?? 0.67 : 0.62;
+    const u = validPanel === 'front' ? 0.645 : isLegPanel ? spec.defaultPlaceU ?? spec.snapCenterU : spec.snapCenterU;
+    const v = validPanel === 'front' ? 0.26 : isLegPanel ? spec.defaultPlaceV ?? 0.67 : 0.62;
     const crestDim = isLegPanel ? 64 : 78;
     const newDecal = {
       id: `crest_${Date.now().toString(36)}`,
@@ -894,6 +987,20 @@ export default function HybridStudioWorkspace({
       (isOptObj && customTextOrOptions.outlineHex) ||
       activeSlotStyle.outlineHex ||
       computeOwayoAutoContrastHex(autoFillHex);
+    const hasCenterUserLogo =
+      validPanel === 'front' &&
+      allDecals.some(
+        (d) =>
+          d &&
+          !d.isFixed &&
+          d.type !== 'STATIC_TEXT' &&
+          d.panel === 'front' &&
+          (d.centerMm?.x ?? 0) >= spec.widthMm * 0.34 &&
+          (d.centerMm?.x ?? 0) <= spec.widthMm * 0.66 &&
+          (d.centerMm?.y ?? 0) >= spec.heightMm * 0.32 &&
+          (d.centerMm?.y ?? 0) <= spec.heightMm * 0.54
+      );
+    const frontTextV = hasCenterUserLogo ? 0.58 : 0.44;
     const newText = {
       id: `txt_${Date.now().toString(36)}`,
       type: 'STATIC_TEXT',
@@ -916,7 +1023,7 @@ export default function HybridStudioWorkspace({
       archDeg: 0,
       centerMm: {
         x: +(spec.widthMm * (isLegPanel ? spec.defaultPlaceU ?? spec.snapCenterU : spec.snapCenterU)).toFixed(1),
-        y: +(spec.heightMm * (validPanel === 'front' ? 0.42 : isLegPanel ? 0.65 : 0.52)).toFixed(1),
+        y: +(spec.heightMm * (validPanel === 'front' ? frontTextV : isLegPanel ? 0.65 : 0.52)).toFixed(1),
       },
       sizeMm: isLegPanel ? { width: 120, height: 34 } : { width: 190, height: 48 },
       scale: 1,
@@ -926,7 +1033,11 @@ export default function HybridStudioWorkspace({
       isVector: true,
       widthPx: 3200,
     };
-    onCommitDesign({ ...design, decals: [...allDecals, newText] }, true);
+    const nextDecals = relocateDefaultBrandForCenterItem(
+      [...allDecals, newText],
+      design.productModelId
+    );
+    onCommitDesign({ ...design, decals: nextDecals }, true);
     setSelectedDecalId(newText.id);
     setSelectedSlotKey(null);
     setActiveTab('text');
@@ -1983,39 +2094,79 @@ export default function HybridStudioWorkspace({
             )}
 
             {/* Selector rápido minimalista de jugadores en vivo (Jugadores primero -> Portero al final) + Giro 360° */}
-            <div className="pointer-events-auto flex items-center gap-1.5 max-w-full sm:max-w-[56%] ml-auto">
-              <div
-                role="group"
-                aria-label="Lista de jugadores en visor"
-                className="flex items-center gap-1 p-1 rounded-full bg-white/92 border border-slate-200/90 backdrop-blur-md shadow-sm overflow-x-auto max-w-full"
-              >
-                {orderedRoster.map(({ row, origIdx, isKeeper, displayLabel }) => {
-                  const isSelected = activeRosterIndex === origIdx;
-                  return (
-                    <button
-                      key={row.id || origIdx}
-                      type="button"
-                      aria-pressed={isSelected}
-                      onClick={() => {
-                        setActiveRosterIndex(origIdx);
-                        if (isSoccerProduct) {
-                          onSwitchKitRole?.(isKeeper ? 'goalkeeper' : 'field');
-                        }
-                      }}
-                      className={`px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-bold whitespace-nowrap cursor-pointer transition-all shrink-0 ${
-                        isSelected
-                          ? isKeeper
-                            ? 'bg-[#C24100] text-white shadow-2xs'
-                            : 'bg-[#111111] text-white shadow-2xs'
-                          : isKeeper
-                          ? 'bg-amber-50 text-amber-900 hover:bg-amber-100'
-                          : 'text-slate-700 hover:bg-slate-100'
-                      }`}
+            <div className="pointer-events-auto flex items-center justify-end gap-1.5 min-w-0 flex-1 max-w-full ml-auto">
+              <div className="flex items-center gap-1 p-1 rounded-full bg-white/92 border border-slate-200/90 backdrop-blur-md shadow-sm min-w-0 max-w-full">
+                {orderedRoster.length > 3 && (
+                  <button
+                    type="button"
+                    aria-label="Jugador anterior en visor"
+                    onClick={() => stepRosterViewerSelection(-1)}
+                    className="w-6 h-6 rounded-full flex items-center justify-center text-slate-600 hover:bg-slate-100 hover:text-slate-950 cursor-pointer shrink-0 transition-colors"
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
+                )}
+
+                <div
+                  ref={playerPillScrollerRef}
+                  role="group"
+                  aria-label="Lista de jugadores en visor"
+                  className="flex items-center gap-1 overflow-x-auto min-w-0 max-w-full [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                >
+                  {orderedRoster.map(({ row, origIdx, isKeeper, displayLabel }) => {
+                    const isSelected = activeRosterIndex === origIdx;
+                    return (
+                      <button
+                        key={row.id || origIdx}
+                        type="button"
+                        aria-pressed={isSelected}
+                        onClick={(e) => {
+                          setActiveRosterIndex(origIdx);
+                          if (isSoccerProduct) {
+                            onSwitchKitRole?.(isKeeper ? 'goalkeeper' : 'field');
+                          }
+                          if (typeof e.currentTarget.scrollIntoView === 'function') {
+                            e.currentTarget.scrollIntoView({
+                              behavior: 'smooth',
+                              inline: 'center',
+                              block: 'nearest',
+                            });
+                          }
+                        }}
+                        className={`px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-bold whitespace-nowrap cursor-pointer transition-all shrink-0 ${
+                          isSelected
+                            ? isKeeper
+                              ? 'bg-[#C24100] text-white shadow-2xs'
+                              : 'bg-[#111111] text-white shadow-2xs'
+                            : isKeeper
+                            ? 'bg-amber-50 text-amber-900 hover:bg-amber-100'
+                            : 'text-slate-700 hover:bg-slate-100'
+                        }`}
+                      >
+                        {displayLabel}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {orderedRoster.length > 3 && (
+                  <>
+                    <span
+                      aria-label="Índice de jugador activo"
+                      className="px-1.5 py-0.5 rounded-full bg-slate-100 text-[10px] font-mono font-bold text-slate-600 shrink-0 tabular-nums"
                     >
-                      {displayLabel}
+                      {activeOrderedIdx + 1}/{orderedRoster.length}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label="Siguiente jugador en visor"
+                      onClick={() => stepRosterViewerSelection(1)}
+                      className="w-6 h-6 rounded-full flex items-center justify-center text-slate-600 hover:bg-slate-100 hover:text-slate-950 cursor-pointer shrink-0 transition-colors"
+                    >
+                      <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
                     </button>
-                  );
-                })}
+                  </>
+                )}
               </div>
 
               {!isFaux3DAccessory && (

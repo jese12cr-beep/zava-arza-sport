@@ -194,7 +194,7 @@ export default function RosterInlineFields({
               }`}
             >
               <span
-                className={`order-1 w-24 sm:w-20 lg:w-24 shrink-0 text-[11px] font-black truncate ${
+                className={`order-1 sm:order-1 w-24 sm:w-20 lg:w-24 shrink-0 text-[11px] font-black truncate ${
                   isKeeper ? 'text-[#C24100]' : 'text-slate-700'
                 }`}
               >
@@ -214,7 +214,7 @@ export default function RosterInlineFields({
                   )
                 }
                 placeholder="En blanco"
-                className="order-2 flex-1 min-w-[125px] sm:min-w-0 px-2.5 h-10 sm:h-9 rounded-lg bg-white border border-slate-300 text-xs font-extrabold uppercase text-slate-900 placeholder:normal-case placeholder:font-medium placeholder:text-slate-400"
+                className="order-2 sm:order-2 flex-1 min-w-[125px] sm:min-w-0 px-2.5 h-10 sm:h-9 rounded-lg bg-white border border-slate-300 text-xs font-extrabold uppercase text-slate-900 placeholder:normal-case placeholder:font-medium placeholder:text-slate-400"
               />
 
               <div className="order-3 sm:order-6 shrink-0 flex items-center justify-end gap-1 ml-auto sm:ml-0 sm:w-16">
@@ -272,7 +272,7 @@ export default function RosterInlineFields({
                     )
                   }
                   placeholder="Nº"
-                  className="w-16 sm:w-14 h-10 sm:h-9 px-1.5 rounded-lg bg-white border border-slate-300 text-xs font-black text-center text-slate-900 placeholder:font-semibold placeholder:text-slate-400 shrink-0"
+                  className="sm:order-3 w-16 sm:w-14 h-10 sm:h-9 px-1.5 rounded-lg bg-white border border-slate-300 text-xs font-black text-center text-slate-900 placeholder:font-semibold placeholder:text-slate-400 shrink-0"
                 />
 
                 <select
@@ -283,7 +283,7 @@ export default function RosterInlineFields({
                       roster.map((r, i) => (i === origIdx ? { ...r, size: e.target.value } : r))
                     )
                   }
-                  className="flex-1 sm:flex-none sm:w-[70px] px-1.5 h-10 sm:h-9 rounded-lg bg-white border border-slate-300 text-xs font-bold text-slate-900 shrink-0 cursor-pointer"
+                  className="sm:order-4 flex-1 sm:flex-none sm:w-[70px] px-1.5 h-10 sm:h-9 rounded-lg bg-white border border-slate-300 text-xs font-bold text-slate-900 shrink-0 cursor-pointer"
                 >
                   {ROSTER_SIZE_OPTIONS.map((s) => (
                     <option key={s} value={s}>
@@ -293,7 +293,7 @@ export default function RosterInlineFields({
                 </select>
 
                 {isSoccerProduct && (
-                  <div className="w-[96px] sm:w-[90px] shrink-0 inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200 min-h-9 sm:min-h-8 items-center">
+                  <div className="sm:order-5 w-[96px] sm:w-[90px] shrink-0 inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200 min-h-9 sm:min-h-8 items-center">
                     <button
                       type="button"
                       aria-pressed={!isKeeper}

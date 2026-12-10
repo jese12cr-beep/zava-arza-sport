@@ -632,23 +632,59 @@ function attachProceduralCollarGeometry(group, collarMat, accentMat, collarStyle
     const poloGroup = new THREE.Group();
     poloGroup.name = 'CollarPoloAssembly';
 
-    // Solapa envolvente abierta en el frente superior
-    const flapCurvePts = [];
-    const startAng = Math.PI * 0.62;
-    const endAng = Math.PI * 2.38;
-    const flapSegs = 32;
-    for (let i = 0; i <= flapSegs; i++) {
-      const t = i / flapSegs;
+    // Solapa continua esculpida que abraza el cuello y cae hacia los hombros/pecho sin huecos
+    const steps = 48;
+    const startAng = Math.PI * 0.57; // extremo izquierdo de la abertura frontal
+    const endAng = Math.PI * 2.43;   // extremo derecho de la abertura frontal
+    const positions = [];
+    const uvs = [];
+    const indices = [];
+
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
       const a = startAng + t * (endAng - startAng);
-      const x = center.x + Math.cos(a) * (neckRadiusX * 1.07);
-      const z = center.z + Math.sin(a) * (neckRadiusZ * 1.05);
-      const backLift = Math.max(0, -Math.sin(a)) * 0.024;
-      const frontDrop = Math.max(0, Math.sin(a)) * (size.y * 0.34);
-      flapCurvePts.push(new THREE.Vector3(x, topY + 0.012 + backLift - frontDrop, z));
+      const cosA = Math.cos(a);
+      const sinA = Math.sin(a);
+      const frontAmt = Math.max(0, sinA); // 1 al frente, 0 atrás
+      const backAmt = Math.max(0, -sinA);
+      // Borde interior pegado exactamente al perímetro del cuello
+      const inR_X = neckRadiusX * 0.99;
+      const inR_Z = neckRadiusZ * 0.99;
+      const inX = center.x + cosA * inR_X;
+      const inZ = center.z + sinA * inR_Z;
+      const inY = topY + 0.018 + backAmt * 0.022 - frontAmt * (size.y * 0.42);
+
+      // Solapa plegada hacia afuera y abajo con puntas más pronunciadas al frente
+      const lapelDrop = 0.078 + frontAmt * 0.042;
+      const flareScale = 1.24 + frontAmt * 0.07;
+      const outX = center.x + cosA * (neckRadiusX * flareScale);
+      const outZ = center.z + sinA * (neckRadiusZ * (1.22 + frontAmt * 0.09));
+      const outY = inY - lapelDrop;
+
+      // Borde superior redondeado (cresta del doblez)
+      const midX = center.x + cosA * (neckRadiusX * 1.11);
+      const midZ = center.z + sinA * (neckRadiusZ * 1.11);
+      const midY = inY + 0.016;
+
+      positions.push(inX, inY, inZ, midX, midY, midZ, outX, outY, outZ);
+      uvs.push(t, 0.0, t, 0.4, t, 1.0);
     }
-    const flapCurve = new THREE.CatmullRomCurve3(flapCurvePts, false);
-    const flapGeo = new THREE.TubeGeometry(flapCurve, 44, 0.028, 8, false);
-    flapGeo.scale(1, 1.38, 1);
+
+    for (let i = 0; i < steps; i++) {
+      const a0 = i * 3;
+      const b0 = (i + 1) * 3;
+      // Banda interna -> doblez superior
+      indices.push(a0, b0, a0 + 1, a0 + 1, b0, b0 + 1);
+      // Doblez superior -> caída externa de la solapa
+      indices.push(a0 + 1, b0 + 1, a0 + 2, a0 + 2, b0 + 1, b0 + 2);
+    }
+
+    const flapGeo = new THREE.BufferGeometry();
+    flapGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    flapGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    flapGeo.setIndex(indices);
+    flapGeo.computeVertexNormals();
+
     const flapMesh = new THREE.Mesh(flapGeo, collarMat);
     flapMesh.name = 'CollarPoloFlap';
     flapMesh.castShadow = true;
@@ -656,36 +692,27 @@ function attachProceduralCollarGeometry(group, collarMat, accentMat, collarStyle
     flapMesh.userData = { partName: 'Collar', panel: 'collar', isDroppable: false };
     poloGroup.add(flapMesh);
 
-    // Puntas triangulares del cuello polo al frente
-    [-1, 1].forEach((side) => {
-      const tipGeo = new THREE.BoxGeometry(0.068, 0.088, 0.014);
-      const tipMesh = new THREE.Mesh(tipGeo, collarMat);
-      tipMesh.position.set(
-        center.x + side * (neckRadiusX * 0.36),
-        box.max.y - size.y * 0.42,
-        box.max.z - 0.022
-      );
-      tipMesh.rotation.set(-0.28, side * -0.18, side * 0.32);
-      tipMesh.castShadow = true;
-      tipMesh.userData = { partName: 'Collar', panel: 'collar', isDroppable: false };
-      poloGroup.add(tipMesh);
-    });
-
-    // Aletilla vertical frontal con 2 botones
-    const placketGeo = new THREE.BoxGeometry(0.044, Math.max(0.14, size.y * 0.85), 0.012);
+    // Aletilla frontal adherida al pecho justo debajo de la abertura del cuello con 2 botones
+    const placketH = Math.max(0.145, size.y * 0.82);
+    const placketY = box.min.y - placketH * 0.28;
+    const placketZ = box.max.z + 0.006;
+    const placketGeo = new THREE.BoxGeometry(0.044, placketH, 0.008);
     const placketMesh = new THREE.Mesh(placketGeo, collarMat);
-    placketMesh.position.set(center.x, box.min.y - size.y * 0.16, box.max.z + 0.004);
-    placketMesh.rotation.x = -0.16;
+    placketMesh.name = 'CollarPoloPlacket';
+    placketMesh.position.set(center.x, placketY, placketZ);
+    placketMesh.rotation.x = -0.14;
     placketMesh.castShadow = true;
+    placketMesh.receiveShadow = true;
     placketMesh.userData = { partName: 'Collar', panel: 'collar', isDroppable: false };
     poloGroup.add(placketMesh);
 
     const btnMat = accentMat || collarMat;
-    [0.032, -0.024].forEach((offsetY) => {
-      const btnGeo = new THREE.CylinderGeometry(0.0085, 0.0085, 0.007, 16);
+    [0.028, -0.026].forEach((offsetY, idx) => {
+      const btnGeo = new THREE.CylinderGeometry(0.0075, 0.0075, 0.005, 16);
       btnGeo.rotateX(Math.PI / 2);
       const btn = new THREE.Mesh(btnGeo, btnMat);
-      btn.position.set(center.x, box.min.y - size.y * 0.16 + offsetY, box.max.z + 0.011);
+      btn.name = `CollarPoloButton_${idx + 1}`;
+      btn.position.set(center.x, placketY + offsetY, placketZ + 0.006);
       poloGroup.add(btn);
     });
 
