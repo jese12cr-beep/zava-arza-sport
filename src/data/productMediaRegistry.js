@@ -2,7 +2,7 @@ import { resolveAssetUrl } from '../utils/assetUrl';
 
 export const PRODUCT_MEDIA_REGISTRY = {
   futbol_jersey_pro_vneck: {
-    image: resolveAssetUrl('assets/showcase/futbol_f3_jersey.jpg'),
+    image: resolveAssetUrl('assets/showcase/futbol_f3_jersey.webp'),
     tag: 'Más Popular',
     kind: 'jersey',
     fitLabel: 'Corte Caballero',
@@ -10,7 +10,7 @@ export const PRODUCT_MEDIA_REGISTRY = {
     desc: 'Jersey ZAVA Apex V1 ligero, fresco y personalizable para tu equipo.',
   },
   futbol_jersey_f3w_women: {
-    image: resolveAssetUrl('assets/showcase/futbol_f3w_women.jpg'),
+    image: resolveAssetUrl('assets/showcase/futbol_f3w_women.webp'),
     tag: 'Especial Dama',
     kind: 'jersey',
     fitLabel: 'Corte Dama',
@@ -18,7 +18,7 @@ export const PRODUCT_MEDIA_REGISTRY = {
     desc: 'Jersey ZAVA Femme V1 con silueta cómoda y ajuste femenino.',
   },
   football_shorts_fp3: {
-    image: resolveAssetUrl('assets/showcase/shorts_fp3_matchday.jpg'),
+    image: resolveAssetUrl('assets/showcase/shorts_fp3_matchday.webp'),
     tag: 'Matchday',
     kind: 'shorts',
     fitLabel: 'Unisex',
@@ -26,7 +26,7 @@ export const PRODUCT_MEDIA_REGISTRY = {
     desc: 'Short ZAVA Match S1 cómodo y resistente con cintura elástica.',
   },
   basketball_b6_hero: {
-    image: resolveAssetUrl('assets/showcase/basket_b6_men.jpg'),
+    image: resolveAssetUrl('assets/showcase/basket_b6_men.webp'),
     tag: 'Baloncesto Pro',
     kind: 'tank',
     fitLabel: 'Corte Caballero',
@@ -34,7 +34,7 @@ export const PRODUCT_MEDIA_REGISTRY = {
     desc: 'Tank ZAVA Court B1 fresco y ligero para torneos y duela.',
   },
   basketball_shorts_bp6: {
-    image: resolveAssetUrl('assets/showcase/basket_shorts_bp6_men.jpg'),
+    image: resolveAssetUrl('assets/showcase/basket_shorts_bp6_men.webp'),
     tag: 'Cancha',
     kind: 'shorts',
     fitLabel: 'Corte Caballero',
@@ -42,7 +42,7 @@ export const PRODUCT_MEDIA_REGISTRY = {
     desc: 'Short largo ZAVA Court SB1 con abertura lateral y ajuste cómodo.',
   },
   basketball_b7w_epic_women: {
-    image: resolveAssetUrl('assets/showcase/basket_b7w_women.jpg'),
+    image: resolveAssetUrl('assets/showcase/basket_b7w_women.webp'),
     tag: 'Especial Dama',
     kind: 'tank',
     fitLabel: 'Corte Dama',
@@ -50,7 +50,7 @@ export const PRODUCT_MEDIA_REGISTRY = {
     desc: 'Tank femenino ZAVA Femme BW1 diseñado para moverse con libertad.',
   },
   basketball_shorts_bp7w_women: {
-    image: resolveAssetUrl('assets/showcase/basket_shorts_bp7w_women.jpg'),
+    image: resolveAssetUrl('assets/showcase/basket_shorts_bp7w_women.webp'),
     tag: 'Especial Dama',
     kind: 'shorts',
     fitLabel: 'Corte Dama',
@@ -58,7 +58,7 @@ export const PRODUCT_MEDIA_REGISTRY = {
     desc: 'Short femenino ZAVA Femme SBW1 con bandas laterales a tu color.',
   },
   jacket_softshell_601m_men: {
-    image: resolveAssetUrl('assets/showcase/jacket_601m_softshell.jpg'),
+    image: resolveAssetUrl('assets/showcase/jacket_601m_softshell.webp'),
     tag: 'Entrenamiento',
     kind: 'jacket',
     fitLabel: 'Corte Caballero',
@@ -66,7 +66,7 @@ export const PRODUCT_MEDIA_REGISTRY = {
     desc: 'Chamarra ZAVA Shield J1 ligera para concentración y viaje.',
   },
   jacket_softshell_601w_women: {
-    image: resolveAssetUrl('assets/showcase/jacket_601w_women.jpg'),
+    image: resolveAssetUrl('assets/showcase/jacket_601w_women.webp'),
     tag: 'Especial Dama',
     kind: 'jacket',
     fitLabel: 'Corte Dama',
@@ -74,7 +74,7 @@ export const PRODUCT_MEDIA_REGISTRY = {
     desc: 'Chamarra ZAVA Femme JW1 abrigadora, cómoda y con tu escudo.',
   },
   esports_pro_jersey: {
-    image: resolveAssetUrl('assets/showcase/esports_e1_jersey.jpg'),
+    image: resolveAssetUrl('assets/showcase/esports_e1_jersey.webp'),
     tag: 'Torneos Gaming',
     kind: 'jersey',
     fitLabel: 'Unisex / Arena',
@@ -82,7 +82,7 @@ export const PRODUCT_MEDIA_REGISTRY = {
     desc: 'Jersey ZAVA Arena E1 ultraligero con gamertag individual y sponsors sin límite.',
   },
   portero_gk_set: {
-    image: resolveAssetUrl('assets/showcase/portero_gk_set.jpg'),
+    image: resolveAssetUrl('assets/showcase/portero_gk_set.webp'),
     tag: 'Portero Manga Larga + Guantes',
     kind: 'jersey',
     fitLabel: 'Portero Profesional',
@@ -90,7 +90,7 @@ export const PRODUCT_MEDIA_REGISTRY = {
     desc: 'Jersey de portero manga larga obligatoria con puños elásticos y par de guantes profesionales personalizables.',
   },
   cap_snapback_6panel: {
-    image: resolveAssetUrl('assets/showcase/sample_fabric_box.jpg'),
+    image: resolveAssetUrl('assets/showcase/sample_fabric_box.webp'),
     tag: 'Complemento',
     kind: 'cap',
     fitLabel: 'Talla Única',
@@ -98,7 +98,7 @@ export const PRODUCT_MEDIA_REGISTRY = {
     desc: 'Gorra estructurada ZAVA G1 de 6 paneles personalizada con el emblema de tu equipo.',
   },
   bottle_inox_laser_750: {
-    image: resolveAssetUrl('assets/showcase/sample_fabric_box.jpg'),
+    image: resolveAssetUrl('assets/showcase/sample_fabric_box.webp'),
     tag: 'Hidratación',
     kind: 'bottle',
     fitLabel: '750 ml Inox',
@@ -106,7 +106,7 @@ export const PRODUCT_MEDIA_REGISTRY = {
     desc: 'Termo deportivo acero inox ZAVA 750ml grabado con escudo y número de jugador.',
   },
   shinguards_carbon_pro: {
-    image: resolveAssetUrl('assets/showcase/sample_fabric_box.jpg'),
+    image: resolveAssetUrl('assets/showcase/sample_fabric_box.webp'),
     tag: 'Protección',
     kind: 'shinguards',
     fitLabel: 'Unisex Pro',
@@ -118,7 +118,7 @@ export const PRODUCT_MEDIA_REGISTRY = {
 export function getProductMedia(productId) {
   return (
     PRODUCT_MEDIA_REGISTRY[productId] || {
-      image: resolveAssetUrl('assets/showcase/futbol_f3_jersey.jpg'),
+      image: resolveAssetUrl('assets/showcase/futbol_f3_jersey.webp'),
       tag: 'ARZA Pro',
       kind: 'jersey',
       fitLabel: 'Unisex',

@@ -298,7 +298,7 @@ export async function loadFishDesignMasks(fishUrl) {
   }
 
   const pending = (async () => {
-    const resp = await fetch(resolvedUrl);
+    const resp = await fetch(resolvedUrl, { cache: 'force-cache' });
     if (!resp.ok) throw new Error(`Error cargando diseño ${resolvedUrl}: ${resp.status}`);
     const arrayBuffer = await resp.arrayBuffer();
     const view = new DataView(arrayBuffer);
@@ -1249,7 +1249,7 @@ export function composeGarmentPartCanvas(
 }
 
 const fishThumbDataCache = new Map();
-const MAX_CONCURRENT_THUMB_JOBS = 6;
+const MAX_CONCURRENT_THUMB_JOBS = 2;
 let activeThumbJobs = 0;
 const thumbQueue = [];
 

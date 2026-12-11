@@ -249,8 +249,10 @@ export default function SizeGuideModal({
               <div className="lg:col-span-5 space-y-4">
                 <div className="aspect-[16/10] bg-[#F5F5F5] overflow-hidden border border-[#E5E5E5]">
                   <img
-                    src={resolveAssetUrl('assets/showcase/sample_fabric_box.jpg')}
+                    src={resolveAssetUrl('assets/showcase/sample_fabric_box.webp')}
                     alt="Caja de muestras textiles y tallas ARZA SPORT"
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover"
                   />
                 </div>

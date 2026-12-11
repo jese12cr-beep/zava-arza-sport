@@ -216,6 +216,7 @@ export default function CartDrawer({
   const [fieldTouched, setFieldTouched] = useState({});
   const [liveAnnouncement, setLiveAnnouncement] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const isSubmittingRef = useRef(false);
   const [paymentReceipt, setPaymentReceipt] = useState(null);
   const [copiedKey, setCopiedKey] = useState('');
   const [previewItemIndex, setPreviewItemIndex] = useState(0);
@@ -351,7 +352,7 @@ export default function CartDrawer({
 
   const handleSubmitPayment = (e) => {
     e.preventDefault();
-    if (isSubmitting || items.length === 0) return;
+    if (isSubmittingRef.current || isSubmitting || paymentReceipt || items.length === 0) return;
 
     const baseFields = ['email', 'shippingName', 'phone', 'shippingAddress', 'shippingCity', 'shippingZip'];
     const requiredFields =
@@ -398,79 +399,84 @@ export default function CartDrawer({
       return;
     }
 
+    isSubmittingRef.current = true;
     setIsSubmitting(true);
-    const folio = `ARZA-${String(Math.floor(100000 + Math.random() * 900000))}`;
-    const last4 = cardDigits.slice(-4) || '0000';
-    const paidLabel =
-      paymentMethod === 'card'
-        ? `Tarjeta de ${cardKind === 'credit' ? 'Crédito' : 'Débito'} (${cardBrand.badge} •••• ${last4})`
-        : paymentMethod === 'spei'
-        ? `Transferencia SPEI (${speiMode === 'deposit50' ? '50% Anticipo' : '100% Liquidación'})`
-        : walletProvider === 'paypal'
-        ? 'PayPal Checkout'
-        : walletProvider === 'apple_gpay'
-        ? 'Apple Pay / Google Pay'
-        : 'Mercado Pago Link';
-
-    const firstItem = items[0];
-    const capturedRenderUrl =
-      captureCanvasSnapshot(kitSnapshotRef) ||
-      renderFallbackKitThumbnail({
-        title: `Folio ${folio}`,
-        productName: firstItem?.product?.name || 'Equipación ARZA SPORT',
-        patternName: firstItem?.design?.pattern || 'Personalizado',
-        colors: [
-          firstItem?.design?.baseColor || '#111111',
-          firstItem?.design?.sleeveColor || '#fa5400',
-          firstItem?.design?.accentColor || '#ffffff',
-        ],
-      });
-
-    const receiptRecord = saveConfirmedOrder({
-      folio,
-      createdAtLabel: new Date().toLocaleDateString('es-MX', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-      }),
-      statusLabel: 'Recibido · En revisión con taller',
-      methodLabel: paidLabel,
-      email: formValues.email.trim(),
-      customerName: formValues.shippingName.trim(),
-      phone: formValues.phone.trim(),
-      shippingAddress: formValues.shippingAddress.trim(),
-      shippingCity: formValues.shippingCity.trim(),
-      shippingZip: formValues.shippingZip.trim(),
-      billingSameAsShipping: Boolean(sameBillingAddress),
-      billingAddress: sameBillingAddress ? formValues.shippingAddress.trim() : formValues.billingAddress.trim(),
-      billingCity: sameBillingAddress ? formValues.shippingCity.trim() : formValues.billingCity.trim(),
-      billingPostalCode: sameBillingAddress ? formValues.shippingZip.trim() : formValues.billingPostalCode.trim(),
-      amountPaid: paymentMethod === 'spei' ? speiAmount : totalAmount,
-      totalOrder: totalAmount,
-      units: totalQuantity,
-      installmentsLabel:
-        paymentMethod === 'card' && cardKind === 'credit' && installments !== '1'
-          ? `${installments} MSI de $${monthlyMsiAmount} USD`
-          : 'Pago en una exhibición',
-      speiClabe: paymentMethod === 'spei' ? SPEI_CLABE : null,
-      renderImageUrl: capturedRenderUrl,
-      snapshotItems: items.map(
-        ({
-          topDesign: _td,
-          bottomDesign: _bd,
-          goalkeeperFullDesign: _gd,
-          glovesFullDesign: _gld,
-          ...lightItem
-        }) => lightItem
-      ),
-    });
-    setPaymentReceipt(receiptRecord);
-    setIsSubmitting(false);
-    downloadFactoryOrderSheetHtml(receiptRecord);
-
     try {
-      confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 } });
-    } catch {}
+      const folio = `ARZA-${String(Math.floor(100000 + Math.random() * 900000))}`;
+      const last4 = cardDigits.slice(-4) || '0000';
+      const paidLabel =
+        paymentMethod === 'card'
+          ? `Tarjeta de ${cardKind === 'credit' ? 'Crédito' : 'Débito'} (${cardBrand.badge} •••• ${last4})`
+          : paymentMethod === 'spei'
+          ? `Transferencia SPEI (${speiMode === 'deposit50' ? '50% Anticipo' : '100% Liquidación'})`
+          : walletProvider === 'paypal'
+          ? 'PayPal Checkout'
+          : walletProvider === 'apple_gpay'
+          ? 'Apple Pay / Google Pay'
+          : 'Mercado Pago Link';
+
+      const firstItem = items[0];
+      const capturedRenderUrl =
+        captureCanvasSnapshot(kitSnapshotRef) ||
+        renderFallbackKitThumbnail({
+          title: `Folio ${folio}`,
+          productName: firstItem?.product?.name || 'Equipación ARZA SPORT',
+          patternName: firstItem?.design?.pattern || 'Personalizado',
+          colors: [
+            firstItem?.design?.baseColor || '#111111',
+            firstItem?.design?.sleeveColor || '#fa5400',
+            firstItem?.design?.accentColor || '#ffffff',
+          ],
+        });
+
+      const receiptRecord = saveConfirmedOrder({
+        folio,
+        createdAtLabel: new Date().toLocaleDateString('es-MX', {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric',
+        }),
+        statusLabel: 'Recibido · En revisión con taller',
+        methodLabel: paidLabel,
+        email: formValues.email.trim(),
+        customerName: formValues.shippingName.trim(),
+        phone: formValues.phone.trim(),
+        shippingAddress: formValues.shippingAddress.trim(),
+        shippingCity: formValues.shippingCity.trim(),
+        shippingZip: formValues.shippingZip.trim(),
+        billingSameAsShipping: Boolean(sameBillingAddress),
+        billingAddress: sameBillingAddress ? formValues.shippingAddress.trim() : formValues.billingAddress.trim(),
+        billingCity: sameBillingAddress ? formValues.shippingCity.trim() : formValues.billingCity.trim(),
+        billingPostalCode: sameBillingAddress ? formValues.shippingZip.trim() : formValues.billingPostalCode.trim(),
+        amountPaid: paymentMethod === 'spei' ? speiAmount : totalAmount,
+        totalOrder: totalAmount,
+        units: totalQuantity,
+        installmentsLabel:
+          paymentMethod === 'card' && cardKind === 'credit' && installments !== '1'
+            ? `${installments} MSI de $${monthlyMsiAmount} USD`
+            : 'Pago en una exhibición',
+        speiClabe: paymentMethod === 'spei' ? SPEI_CLABE : null,
+        renderImageUrl: capturedRenderUrl,
+        snapshotItems: items.map(
+          ({
+            topDesign: _td,
+            bottomDesign: _bd,
+            goalkeeperFullDesign: _gd,
+            glovesFullDesign: _gld,
+            ...lightItem
+          }) => lightItem
+        ),
+      });
+      setPaymentReceipt(receiptRecord);
+      downloadFactoryOrderSheetHtml(receiptRecord);
+
+      try {
+        confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 } });
+      } catch {}
+    } finally {
+      isSubmittingRef.current = false;
+      setIsSubmitting(false);
+    }
   };
 
   const renderFieldError = (key, errId) => {

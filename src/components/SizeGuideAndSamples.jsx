@@ -194,8 +194,10 @@ export default function SizeGuideAndSamples() {
 
               <div className="relative rounded-xl overflow-hidden border border-neutral-200 aspect-[16/10] bg-neutral-900">
                 <img
-                  src={resolveAssetUrl('assets/showcase/sample_fabric_box.jpg')}
+                  src={resolveAssetUrl('assets/showcase/sample_fabric_box.webp')}
                   alt="Caja de Muestras Oficial ARZA SPORT por Grupo Zava"
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover"
                 />
               </div>

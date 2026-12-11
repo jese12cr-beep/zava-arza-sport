@@ -425,7 +425,7 @@ export default function GarmentCanvas3D({
       preserveDrawingBuffer: true,
       powerPreference: 'high-performance',
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.1;
@@ -574,6 +574,22 @@ export default function GarmentCanvas3D({
 
     startRenderLoop();
 
+    const handleContextLost = (event) => {
+      event.preventDefault();
+      stopRenderLoop();
+    };
+    const handleContextRestored = () => {
+      Object.values(partTextures || {}).forEach((tex) => {
+        if (tex) tex.needsUpdate = true;
+      });
+      markGlovesTexturesDirty(glovesSurface);
+      if (shadowTex) shadowTex.needsUpdate = true;
+      startRenderLoop();
+      syncSizeAndRender();
+    };
+    renderer.domElement.addEventListener('webglcontextlost', handleContextLost, false);
+    renderer.domElement.addEventListener('webglcontextrestored', handleContextRestored, false);
+
     const handleContentVisibilityChange = (event) => {
       if (event.skipped) stopRenderLoop();
       else startRenderLoop();
@@ -599,6 +615,8 @@ export default function GarmentCanvas3D({
       stopHoldOrbitTurn();
       stopRenderLoop();
       stageEl.removeEventListener('contentvisibilityautostatechange', handleContentVisibilityChange);
+      renderer.domElement.removeEventListener('webglcontextlost', handleContextLost, false);
+      renderer.domElement.removeEventListener('webglcontextrestored', handleContextRestored, false);
       if (ioFallback) ioFallback.disconnect();
       ro.disconnect();
       controls.removeEventListener('start', onControlStart);

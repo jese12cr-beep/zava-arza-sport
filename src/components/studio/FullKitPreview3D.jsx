@@ -169,7 +169,7 @@ export default function FullKitPreview3D({
       preserveDrawingBuffer: true,
       powerPreference: 'high-performance',
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
     renderer.setSize(initW, initH);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.1;
@@ -209,6 +209,7 @@ export default function FullKitPreview3D({
     const targetLookAt = new THREE.Vector3(...KIT_CAMERA_PRESETS.three_quarter.target);
     let isTransitioning = false;
     let disposed = false;
+    let isContextLost = false;
 
     const captureKitSnapshot = () => {
       if (!sceneRef.current?.renderer || !sceneRef.current?.scene || !sceneRef.current?.camera) {
@@ -327,13 +328,38 @@ export default function FullKitPreview3D({
       }
 
       controls.update();
+      if (!isContextLost) {
+        renderer.render(scene, camera);
+      }
+    };
+
+    const handleContextLost = (event) => {
+      event.preventDefault();
+      isContextLost = true;
+    };
+    const handleContextRestored = () => {
+      isContextLost = false;
+      Object.values(topSurface.partTextures || {}).forEach((tex) => {
+        if (tex) tex.needsUpdate = true;
+      });
+      Object.values(bottomSurface.partTextures || {}).forEach((tex) => {
+        if (tex) tex.needsUpdate = true;
+      });
+      markGlovesTexturesDirty(gloveSurface);
+      if (shadowTex) shadowTex.needsUpdate = true;
+      controls.update();
       renderer.render(scene, camera);
     };
+    renderer.domElement.addEventListener('webglcontextlost', handleContextLost, false);
+    renderer.domElement.addEventListener('webglcontextrestored', handleContextRestored, false);
+
     animate();
 
     return () => {
       disposed = true;
       if (rafId !== null) cancelAnimationFrame(rafId);
+      renderer.domElement.removeEventListener('webglcontextlost', handleContextLost, false);
+      renderer.domElement.removeEventListener('webglcontextrestored', handleContextRestored, false);
       ro.disconnect();
       controls.removeEventListener('start', onControlStart);
       controls.removeEventListener('end', onControlEnd);

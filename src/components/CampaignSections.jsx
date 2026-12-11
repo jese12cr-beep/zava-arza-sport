@@ -13,10 +13,11 @@ export default function CampaignSections({ onSelectProduct }) {
           {/* Protagonista Principal: Fútbol (Caballero, Dama y Portero) */}
           <div className="md:col-span-7 relative aspect-[4/3] md:aspect-auto md:h-[450px] lg:h-[500px] bg-[#111111] overflow-hidden rounded-none group">
             <img
-              src={resolveAssetUrl('assets/showcase/campaign_split_futbol.jpg')}
+              src={resolveAssetUrl('assets/showcase/campaign_split_futbol.webp')}
               alt="Equipación profesional de Fútbol ARZA SPORT en acción"
               className="w-full h-full object-cover object-[50%_18%] group-hover:scale-[1.02] transition-transform duration-700 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
               loading="lazy"
+              decoding="async"
             />
             <div
               aria-hidden="true"
@@ -54,10 +55,11 @@ export default function CampaignSections({ onSelectProduct }) {
           {/* Línea Complementaria: Baloncesto & Dama */}
           <div className="md:col-span-5 relative aspect-[4/3] md:aspect-auto md:h-[450px] lg:h-[500px] bg-[#111111] overflow-hidden rounded-none group border-t md:border-t-0 md:border-l border-white/15">
             <img
-              src={resolveAssetUrl('assets/showcase/campaign_split_basket.jpg')}
+              src={resolveAssetUrl('assets/showcase/campaign_split_basket.webp')}
               alt="Equipación de Baloncesto ARZA SPORT para duela"
               className="w-full h-full object-cover object-[50%_18%] group-hover:scale-[1.02] transition-transform duration-700 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
               loading="lazy"
+              decoding="async"
             />
             <div
               aria-hidden="true"

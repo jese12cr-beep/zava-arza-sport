@@ -66,9 +66,10 @@ export default function Hero({ onStartDesigning, onOpenQuoteModal }) {
       <div className="w-full max-w-[1440px] mx-auto lg:px-12 pt-4">
         <div className="w-full bg-[var(--arza-primary,#111111)] overflow-hidden rounded-none sm:rounded-2xl shadow-sm">
           <img
-            src={resolveAssetUrl('assets/showcase/campaign_hero_wide.jpg')}
+            src={resolveAssetUrl('assets/showcase/campaign_hero_wide.webp')}
             alt="Campaña oficial ARZA SPORT by Grupo Zava — Equipaciones personalizadas de fútbol"
             fetchPriority="high"
+            decoding="async"
             className="w-full h-[300px] sm:h-[400px] lg:h-[460px] object-cover object-[50%_18%]"
           />
         </div>

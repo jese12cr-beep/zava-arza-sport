@@ -1,4 +1,5 @@
 import { PANTONE_CM5_PALETTE } from '../engine/core/palette152';
+import { enqueueOrderForSync } from './orderQueueBridge';
 
 export const ARZA_CONTACT = {
   brand: 'ARZA SPORT™ by Grupo Zava',
@@ -350,6 +351,7 @@ export function saveConfirmedOrder(order) {
       window.dispatchEvent(new CustomEvent('arza_orders_updated'));
     } catch {}
   }
+  enqueueOrderForSync(order);
   return order;
 }
 

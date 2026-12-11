@@ -34,7 +34,7 @@ export default function FishPatternThumb({
           obs.disconnect();
         }
       },
-      { rootMargin: '100px' }
+      { rootMargin: '24px' }
     );
     obs.observe(el);
     return () => obs.disconnect();
