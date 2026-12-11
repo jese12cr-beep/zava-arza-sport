@@ -210,8 +210,27 @@ export function extractDesignColorSpecs(designObj, isGloves = false) {
 }
 
 /**
- * Safely captures a PNG data URL from either a getter function ref or a live <canvas> element ref.
+ * Safely captures a lightweight compressed JPEG snapshot (<= 480px wide) from either a getter
+ * function ref or a live <canvas> element ref so localStorage never overflows under heavy usage.
  */
+function compressCanvasToDataUrl(canvasEl, maxWidth = 480, quality = 0.78) {
+  if (!canvasEl || typeof document === 'undefined') return null;
+  const srcW = canvasEl.width || 480;
+  const srcH = canvasEl.height || 480;
+  const scale = srcW > maxWidth ? maxWidth / srcW : 1;
+  const dstW = Math.max(120, Math.round(srcW * scale));
+  const dstH = Math.max(120, Math.round(srcH * scale));
+  const tmp = document.createElement('canvas');
+  tmp.width = dstW;
+  tmp.height = dstH;
+  const ctx = tmp.getContext('2d');
+  if (!ctx) return canvasEl.toDataURL('image/jpeg', quality);
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillRect(0, 0, dstW, dstH);
+  ctx.drawImage(canvasEl, 0, 0, dstW, dstH);
+  return tmp.toDataURL('image/jpeg', quality);
+}
+
 export function captureCanvasSnapshot(canvasSnapshotRef) {
   try {
     const current = canvasSnapshotRef?.current;
@@ -220,7 +239,7 @@ export function captureCanvasSnapshot(canvasSnapshotRef) {
       return current() || null;
     }
     if (typeof current.toDataURL === 'function') {
-      return current.toDataURL('image/png') || null;
+      return compressCanvasToDataUrl(current) || current.toDataURL('image/jpeg', 0.78) || null;
     }
   } catch {
     return null;

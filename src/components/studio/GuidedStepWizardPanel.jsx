@@ -1274,7 +1274,7 @@ export default function GuidedStepWizardPanel({
                     )}
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-1">
+                  <div className="flex items-center gap-1 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                     {step2Categories.map((cat) => {
                       const active = activePatternCategory === cat.id;
                       return (
@@ -1283,7 +1283,7 @@ export default function GuidedStepWizardPanel({
                           type="button"
                           aria-pressed={active}
                           onClick={() => onChangePatternCategoryFilter(cat.id)}
-                          className={`px-2.5 min-h-7 rounded-full text-[11px] font-bold whitespace-nowrap transition-all cursor-pointer border inline-flex items-center gap-1 ${
+                          className={`px-2.5 min-h-7 rounded-full text-[11px] font-bold whitespace-nowrap transition-all cursor-pointer border inline-flex items-center gap-1 shrink-0 ${
                             active
                               ? 'bg-[#111111] text-white border-[#111111]'
                               : 'bg-white/85 text-slate-700 border-slate-200 hover:border-slate-300'
@@ -1302,7 +1302,7 @@ export default function GuidedStepWizardPanel({
                     })}
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-2 gap-2 max-h-[268px] overflow-y-auto pr-0.5">
                     {filteredStep2Designs.map((dMeta) => {
                       const isSel = design.patternId === dMeta.id;
                       const zones = dMeta.baseColors?.length ? dMeta.baseColors : ['A', 'B', 'C'];
@@ -1459,9 +1459,9 @@ export default function GuidedStepWizardPanel({
                                 <span className="text-[11px] font-black text-slate-900 truncate">
                                   {w.shortName || w.name}
                                 </span>
-                                <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-bold shrink-0">
-                                  {w.gsm || 150}g
-                                </span>
+                                {isWeaveSel && (
+                                  <Check className="w-3.5 h-3.5 text-emerald-700 shrink-0" aria-hidden="true" />
+                                )}
                               </div>
                               <div className="text-[10px] text-slate-600 truncate mt-0.5">
                                 {w.subtitle || w.desc}

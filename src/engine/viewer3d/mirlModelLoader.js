@@ -531,45 +531,58 @@ function extendShortSleeveGeometryToLong(srcGeo, extensionFactor = 1.0, torsoHem
     const cosT = Math.cos(theta); // +1 outer arm, -1 inner arm
     const sinT = Math.sin(theta); // +1 front, -1 back
 
-    // Sleek vertical goalkeeper arm centerline hugging cleanly beside the torso flank
+    // Natural relaxed goalkeeper arm centerline (clears torso cleanly even with full athletic sleeve volume)
     const cx =
-      sideSign * (Math.abs(ax) + 0.185 + 0.072 * Math.pow(s, 0.78) + 0.01 * Math.sin(s * Math.PI));
+      sideSign * (Math.abs(ax) + 0.222 + 0.088 * Math.pow(s, 0.78) + 0.014 * Math.sin(s * Math.PI));
     const cy = startY + (targetWristY - startY) * Math.pow(s, 0.94);
-    const cz = az + 0.028 * Math.sin(s * Math.PI * 0.85) + 0.052 * Math.pow(s, 1.3);
+    const cz = az + 0.032 * Math.sin(s * Math.PI * 0.85) + 0.056 * Math.pow(s, 1.3);
 
-    // Full-volume athletic elliptical radii tapering smoothly from bicep -> elbow -> forearm -> ribbed wrist cuff
-    const tTaper = smoothstep(0.14, cuffStartS, s);
-    let rX = 0.178 - 0.054 * tTaper; // 0.178 upper arm -> 0.124 wrist junction
-    let rZ = 0.198 - 0.070 * tTaper; // 0.198 upper arm -> 0.128 wrist junction
+    // Relaxed pro goalkeeper volume (matches Meshy reference — broad shoulder/bicep, full forearm,
+    // soft fabric blousing above the wrist cuff, then crisp cinch into the ribbed cuff — zero "straw" look)
+    const tTaper = smoothstep(0.14, 0.84, s);
+    let rX = 0.218 - 0.044 * tTaper; // 0.218 upper arm -> 0.174 relaxed lower forearm
+    let rZ = 0.238 - 0.054 * tTaper; // 0.238 upper arm -> 0.184 relaxed lower forearm
 
-    // Realistic gentle cloth pooling right above the ribbed cuff + subtle athletic inner-elbow drape
-    const wristPool =
-      s > 0.76 && s < cuffStartS
-        ? Math.sin(((s - 0.76) / (cuffStartS - 0.76)) * Math.PI) * 0.0085
+    // Soft organic cloth blousing above wrist cuff (s = 0.72..0.87) before cinching cleanly into cuff piping
+    const wristBlouse =
+      s > 0.70 && s < 0.885
+        ? Math.sin(((s - 0.70) / 0.185) * Math.PI) * 0.017
         : 0;
-    const innerDrape =
-      Math.max(0, -cosT) *
-      smoothstep(0.22, 0.45, s) *
-      (1 - smoothstep(0.75, cuffStartS, s)) *
-      Math.sin(s * 24 + theta * 2) *
-      0.004;
-    const cuffScale =
-      cuffStep === 1 ? 0.92 : cuffStep === 2 ? 0.895 : cuffStep >= 3 ? 0.875 : 1.0;
+    const cuffCinch = smoothstep(0.845, cuffStartS, s);
+    const cinchFactor = 1 - 0.165 * cuffCinch; // gathers relaxed forearm smoothly into wrist piping
 
-    rX = (rX + wristPool + innerDrape) * cuffScale;
-    rZ = (rZ + wristPool + innerDrape * 0.6) * cuffScale;
+    // Realistic athletic fabric folds (inner bicep, elbow crease, and wrist gathering pleats)
+    const innerCreaseMask =
+      Math.max(0, -cosT * 0.7 + 0.3) *
+      smoothstep(0.18, 0.36, s) *
+      (1 - smoothstep(0.76, cuffStartS, s));
+    const elbowFolds =
+      innerCreaseMask *
+      (Math.sin(s * 26 + theta * 2) * 0.0085 + Math.cos(s * 42 - theta * 3) * 0.0045);
+    const wristPleats =
+      s > 0.72 && s < cuffStartS
+        ? Math.sin(((s - 0.72) / (cuffStartS - 0.72)) * Math.PI) *
+          Math.sin(theta * 5 + s * 18) *
+          0.0065
+        : 0;
+
+    const cuffScale =
+      cuffStep === 1 ? 0.90 : cuffStep === 2 ? 0.875 : cuffStep >= 3 ? 0.855 : 1.0;
+
+    rX = ((rX + wristBlouse + elbowFolds + wristPleats) * cinchFactor) * cuffScale;
+    rZ = ((rZ + wristBlouse + elbowFolds * 0.75 + wristPleats) * cinchFactor) * cuffScale;
 
     const tx = cx + sideSign * cosT * rX;
     const ty = cy;
     const tz = cz + sinT * rZ;
 
-    // C1-smooth transition from exact armhole loop (s=0) over rounded deltoid shoulder cap into vertical sleeve
-    const capBlend = smoothstep(0.0, 0.28, s);
+    // C1-smooth transition from exact armhole loop (s=0) over full rounded deltoid shoulder cap into relaxed sleeve
+    const capBlend = smoothstep(0.0, 0.26, s);
     const dome =
-      Math.sin(Math.min(1, s / 0.28) * Math.PI) * Math.pow(Math.max(0, cosT), 1.35);
+      Math.sin(Math.min(1, s / 0.26) * Math.PI) * Math.pow(Math.max(0, cosT), 1.25);
 
-    const px = armPt.x * (1 - capBlend) + tx * capBlend + sideSign * dome * 0.072;
-    const py = armPt.y * (1 - capBlend) + ty * capBlend + dome * 0.088;
+    const px = armPt.x * (1 - capBlend) + tx * capBlend + sideSign * dome * 0.088;
+    const py = armPt.y * (1 - capBlend) + ty * capBlend + dome * 0.095;
     const pz = armPt.z * (1 - capBlend) + tz * capBlend;
 
     // Outward radial unit normal approximation for flush piping & elbow pad lift
@@ -580,8 +593,8 @@ function extendShortSleeveGeometryToLong(srcGeo, extensionFactor = 1.0, torsoHem
     return { x: px, y: py, z: pz, nx: nx / nLen, ny: ny / nLen, nz: nz / nLen };
   };
 
-  // Build main continuous sleeve body (30 smooth rings from s=0 -> cuffStartS)
-  const sleeveRingCount = 30;
+  // Build main continuous sleeve body (42 smooth rings from s=0 -> cuffStartS for organic cloth folds & wrist blousing)
+  const sleeveRingCount = 42;
   const posArr = [];
   const uvArr = [];
   const idxArr = [];

@@ -4,6 +4,41 @@
  */
 
 const STORAGE_KEY = 'arza_user_gallery_v1';
+const MAX_SAVED_DESIGNS = 24;
+
+function sanitizeDesignForStorage(design) {
+  if (!design || typeof design !== 'object') return design;
+  const cloned = JSON.parse(JSON.stringify(design));
+  if (Array.isArray(cloned.decals)) {
+    cloned.decals = cloned.decals.map((d) => {
+      if (!d || typeof d !== 'object') return d;
+      const { imageElement: _el, ...rest } = d;
+      return rest;
+    });
+  }
+  return cloned;
+}
+
+function persistGallerySafe(list) {
+  const capped = list.slice(0, MAX_SAVED_DESIGNS);
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(capped));
+    return capped;
+  } catch {
+    // Recuperación automática si localStorage llega al límite de 5 MB: compactar miniaturas antiguas
+    const compacted = capped.slice(0, 12).map((item, idx) =>
+      idx >= 4 ? { ...item, thumbnail: null } : item
+    );
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(compacted));
+      return compacted;
+    } catch {
+      const minimal = capped.slice(0, 5).map((item) => ({ ...item, thumbnail: null }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(minimal));
+      return minimal;
+    }
+  }
+}
 
 export function loadUserGallery() {
   if (typeof window === 'undefined') return [];
@@ -41,7 +76,7 @@ export function saveDesignToGallery({
       productModelId: productModelId || design?.productModelId || 'futbol_jersey_pro_vneck',
       productName: productName || 'Camiseta Competición',
       category: category,
-      design: JSON.parse(JSON.stringify(design)),
+      design: sanitizeDesignForStorage(design),
       roster: JSON.parse(JSON.stringify(roster)),
       unitPrice: Number(unitPrice) || 34,
       totalUnits: Number(totalUnits) || (roster?.length || 1),
@@ -54,8 +89,7 @@ export function saveDesignToGallery({
       ].filter(Boolean),
     };
 
-    const updated = [newEntry, ...existing];
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+    const updated = persistGallerySafe([newEntry, ...existing]);
     window.dispatchEvent(new CustomEvent('arza_gallery_updated', { detail: updated }));
     return newEntry;
   } catch (err) {
