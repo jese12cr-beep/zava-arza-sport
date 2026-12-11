@@ -236,8 +236,8 @@ function buildProceduralGoalkeeperApexMasks() {
         // Construcción bicolor de manga: exterior Zona B + panel interior axila/antebrazo Zona A
         const isInnerGusset = xn < 0.185 || xn > 0.815;
         let z = isInnerGusset ? 1 : 2;
-        // Vivo superior sutil en copa de hombro conectando con el piping frontal
-        if (!isInnerGusset && yn > 0.015 && yn < 0.042 && xn > 0.34 && xn < 0.66) {
+        // Vivo superior en copa de hombro conectando limpiamente con el piping frontal desde la sisa
+        if (!isInnerGusset && yn <= 0.026 && xn > 0.32 && xn < 0.68) {
           z = 3;
         }
         zones[rowOff + x] = z;

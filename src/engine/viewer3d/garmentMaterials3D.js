@@ -239,30 +239,119 @@ export function createGarmentSurfaceSet(maxAniso = 4, initialPlayerSize = 'L', {
     side: THREE.DoubleSide,
   });
 
+  // Texturas procedurales 512x512 de relieve y oclusión en diamante para coderas acolchadas de portero
+  const buildQuiltedElbowPadMaps = () => {
+    const size = 512;
+    const bumpCanvas = document.createElement('canvas');
+    bumpCanvas.width = size;
+    bumpCanvas.height = size;
+    const bCtx = bumpCanvas.getContext('2d');
+
+    const shadeCanvas = document.createElement('canvas');
+    shadeCanvas.width = size;
+    shadeCanvas.height = size;
+    const sCtx = shadeCanvas.getContext('2d');
+
+    const bImg = bCtx.createImageData(size, size);
+    const sImg = sCtx.createImageData(size, size);
+    const bData = bImg.data;
+    const sData = sImg.data;
+
+    const smoothstep = (e0, e1, x) => {
+      const k = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
+      return k * k * (3 - 2 * k);
+    };
+
+    for (let y = 0; y < size; y++) {
+      const v = y / (size - 1);
+      const sv = v * 2 - 1;
+      for (let x = 0; x < size; x++) {
+        const u = x / (size - 1);
+        const su = u * 2 - 1;
+
+        const halfW = 0.92 - Math.max(0, sv) * 0.14;
+        const qx = Math.max(0, Math.abs(su) / halfW - 0.52);
+        const qy = Math.max(0, Math.abs(sv) - 0.50);
+        const distBorder = 0.45 - Math.hypot(qx, qy);
+        const mask = smoothstep(0.0, 0.12, distBorder);
+
+        // Costura perimetral + diamante central + canales articulados radiales (referencia Meshy)
+        const borderStitch = Math.exp(-Math.pow((distBorder - 0.075) / 0.024, 2));
+        const dMetric = Math.abs(su) / 0.36 + Math.abs(sv) / 0.33;
+        const innerDiamond = Math.exp(-Math.pow((dMetric - 1.0) / 0.068, 2));
+        const outerDiamond = Math.exp(-Math.pow((dMetric - 1.78) / 0.082, 2));
+        const diagA = Math.exp(-Math.pow((su * 0.84 - sv * 0.72) / 0.052, 2));
+        const diagB = Math.exp(-Math.pow((su * 0.84 + sv * 0.72) / 0.052, 2));
+        const horizSplit = Math.exp(-Math.pow(sv / 0.048, 2)) * smoothstep(0.26, 0.50, Math.abs(su));
+        const groove = Math.min(
+          1,
+          borderStitch * 0.85 +
+            innerDiamond * 1.0 +
+            outerDiamond * 0.75 +
+            (diagA + diagB) * 0.78 * smoothstep(0.25, 0.42, dMetric) +
+            horizSplit * 0.65
+        );
+
+        // Micro-grano neopreno sutil
+        const grain = ((Math.sin(x * 1.7 + y * 2.3) * 43758.5453) % 1) * 0.04;
+        const heightVal = Math.max(0, Math.min(1, mask * (0.86 - groove * 0.76) + grain));
+        const aoVal = Math.max(0, Math.min(1, 0.96 - groove * 0.42 * mask));
+
+        const idx = (y * size + x) * 4;
+        const bv = Math.round(heightVal * 255);
+        bData[idx] = bv;
+        bData[idx + 1] = bv;
+        bData[idx + 2] = bv;
+        bData[idx + 3] = 255;
+
+        const svByte = Math.round(aoVal * 255);
+        sData[idx] = svByte;
+        sData[idx + 1] = svByte;
+        sData[idx + 2] = svByte;
+        sData[idx + 3] = 255;
+      }
+    }
+
+    bCtx.putImageData(bImg, 0, 0);
+    sCtx.putImageData(sImg, 0, 0);
+
+    const bumpTex = new THREE.CanvasTexture(bumpCanvas);
+    bumpTex.anisotropy = maxAniso;
+    const shadeTex = new THREE.CanvasTexture(shadeCanvas);
+    shadeTex.colorSpace = THREE.SRGBColorSpace;
+    shadeTex.anisotropy = maxAniso;
+    return { bumpTex, shadeTex };
+  };
+
+  const elbowMaps = buildQuiltedElbowPadMaps();
+
   // Materiales dedicados para detalles 3D de Portero Manga Larga (vivos satinados + coderas acolchadas neopreno)
   partMaterials.GoalkeeperPiping = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#f2ead7'),
-    roughness: 0.34,
+    color: new THREE.Color('#ebe1c8'),
+    roughness: 0.32,
     metalness: 0.08,
-    sheen: 0.42,
-    sheenRoughness: 0.45,
+    sheen: 0.45,
+    sheenRoughness: 0.42,
     sheenColor: new THREE.Color('#ffffff'),
     side: THREE.DoubleSide,
   });
   partMaterials.GoalkeeperElbowPad = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#181c22'),
-    bumpMap: ribBumpTex,
-    bumpScale: 0.0035,
-    roughness: 0.78,
-    metalness: 0.03,
-    sheen: 0.16,
-    sheenRoughness: 0.72,
-    sheenColor: new THREE.Color('#94a3b8'),
+    color: new THREE.Color('#2b323e'),
+    map: elbowMaps.shadeTex,
+    bumpMap: elbowMaps.bumpTex,
+    bumpScale: 0.026,
+    roughness: 0.68,
+    metalness: 0.05,
+    sheen: 0.36,
+    sheenRoughness: 0.52,
+    sheenColor: new THREE.Color('#e2e8f0'),
     side: THREE.DoubleSide,
   });
 
   const dispose = () => {
     Object.values(partTextures).forEach((t) => t.dispose());
+    elbowMaps.bumpTex.dispose();
+    elbowMaps.shadeTex.dispose();
     Object.values(partMaterials).forEach((m) => m.dispose());
     neckLabelMat.map?.dispose();
     neckLabelMat.dispose();
@@ -343,10 +432,10 @@ export function paintGarmentSurfaceSet(
     const padBaseHex =
       design.colorZones?.collar?.hex ||
       design.colorZones?.secondary?.hex ||
-      '#181c22';
+      '#1e242d';
     const c = new THREE.Color(padBaseHex);
-    // Oscurecer hacia acabado neopreno mate técnico conservando armonía con la equipación
-    c.lerp(new THREE.Color('#11151b'), 0.62);
+    // Tono neopreno mate ligeramente elevado para que cada celda acolchada capte bien la luz de estudio
+    c.lerp(new THREE.Color('#2d3442'), 0.50);
     elbowPadMat.color.copy(c);
     elbowPadMat.needsUpdate = true;
   }

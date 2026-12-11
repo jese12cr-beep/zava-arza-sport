@@ -357,13 +357,14 @@ const sharedZipperHardwareMaterial = new THREE.MeshStandardMaterial({
  * Instancia un `THREE.Group` con todas las piezas del modelo `.mirl` conectadas a sus materiales individuales por pieza.
  */
 /**
- * Extends a short-sleeve MIRL arm BufferGeometry (LeftArm / RightArm) cleanly down to
- * wrist length (mandatory Goalkeeper Long Sleeve) while keeping outward normals, UVs,
- * and a snug ribbed wrist cuff collar geometry.
+ * Rebuilds a short-sleeve MIRL arm BufferGeometry (`LeftArm` / `RightArm`) from its exact
+ * watertight armhole seam (`armholeLoop`) into a single continuous, full-length anatomical
+ * Goalkeeper Long Sleeve reaching torso-hem level — eliminating any short-sleeve hem flare,
+ * adding clean cylindrical UVs, flush 360° elbow & cuff piping rings, tailored ribbed cuffs,
+ * and sleek diamond-quilted 3D elbow protection pads.
  */
-function extendShortSleeveGeometryToLong(srcGeo, extensionFactor = 1.18) {
+function extendShortSleeveGeometryToLong(srcGeo, extensionFactor = 1.0, torsoHemY = -1.21) {
   const posAttr = srcGeo.attributes?.position;
-  const uvAttr = srcGeo.attributes?.uv;
   const idxAttr = srcGeo.index;
   if (!posAttr || !idxAttr) {
     return { armGeometry: srcGeo, cuffGeometry: null };
@@ -376,7 +377,7 @@ function extendShortSleeveGeometryToLong(srcGeo, extensionFactor = 1.18) {
     return `${x}_${y}_${z}`;
   };
 
-  // Count undirected position-keyed edges & retain directed triangle half-edges
+  // Detect boundary edges (`count === 1`) to isolate the exact armhole seam stitching onto Front & Back
   const edgeMap = new Map();
   const triCount = idxAttr.count / 3;
   for (let t = 0; t < triCount; t++) {
@@ -401,11 +402,10 @@ function extendShortSleeveGeometryToLong(srcGeo, extensionFactor = 1.18) {
   for (const info of edgeMap.values()) {
     if (info.count === 1) boundaryEdges.push(info);
   }
-  if (boundaryEdges.length < 6) {
+  if (boundaryEdges.length < 12) {
     return { armGeometry: srcGeo, cuffGeometry: null };
   }
 
-  // Group boundary edges into connected closed/open loops via posKey adjacency
   const adj = new Map();
   boundaryEdges.forEach((edge, idx) => {
     if (!adj.has(edge.ka)) adj.set(edge.ka, []);
@@ -434,21 +434,26 @@ function extendShortSleeveGeometryToLong(srcGeo, extensionFactor = 1.18) {
         }
       }
     }
-    if (comp.length >= 6) {
-      const c = new THREE.Vector3();
+    if (comp.length >= 24) {
+      const verts = [];
       const seenKeys = new Set();
-      let uniqCount = 0;
+      const c = new THREE.Vector3();
       for (const edge of comp) {
         if (!seenKeys.has(edge.ka)) {
           seenKeys.add(edge.ka);
-          c.x += posAttr.getX(edge.a);
-          c.y += posAttr.getY(edge.a);
-          c.z += posAttr.getZ(edge.a);
-          uniqCount++;
+          const v = new THREE.Vector3(
+            posAttr.getX(edge.a),
+            posAttr.getY(edge.a),
+            posAttr.getZ(edge.a)
+          );
+          verts.push(v);
+          c.add(v);
         }
       }
-      if (uniqCount > 0) c.divideScalar(uniqCount);
-      loops.push({ edges: comp, centroid: c });
+      if (verts.length > 0) {
+        c.divideScalar(verts.length);
+        loops.push({ verts, centroid: c });
+      }
     }
   }
 
@@ -456,323 +461,233 @@ function extendShortSleeveGeometryToLong(srcGeo, extensionFactor = 1.18) {
     return { armGeometry: srcGeo, cuffGeometry: null };
   }
 
-  // Pick distal cuff loop (largest |x| from torso midline and lowest y) vs proximal armhole
-  loops.sort((la, lb) => {
-    const scoreA = Math.abs(la.centroid.x) * 1.4 - la.centroid.y;
-    const scoreB = Math.abs(lb.centroid.x) * 1.4 - lb.centroid.y;
-    return scoreB - scoreA;
-  });
+  // Pick the proximal armhole loop (highest Y centroid & closest |X| to torso midline)
+  loops.sort((la, lb) => (lb.centroid.y - Math.abs(lb.centroid.x) * 0.5) - (la.centroid.y - Math.abs(la.centroid.x) * 0.5));
+  const armhole = loops[0];
+  const ax = armhole.centroid.x;
+  const ay = armhole.centroid.y;
+  const az = armhole.centroid.z;
+  const sideSign = ax >= 0 ? 1 : -1;
 
-  const distalLoop = loops[0];
-  const armholeLoop = loops[loops.length - 1];
+  // Sort armhole vertices cleanly by angle phi = atan2(z - az, y - ay) in [-PI, PI]
+  // phi=0 (+Y shoulder top) -> outer sleeve; phi=+PI/2 (+Z) -> front; phi=±PI (-Y armpit) -> inner; phi=-PI/2 (-Z) -> back
+  const sortedArmhole = armhole.verts
+    .map((v) => ({
+      phi: Math.atan2(v.z - az, v.y - ay),
+      v,
+    }))
+    .sort((a, b) => a.phi - b.phi);
 
-  // Primary arm direction from armhole center through short cuff center (natural sleeve tangent)
-  const rawArmVec = new THREE.Vector3().subVectors(distalLoop.centroid, armholeLoop.centroid);
-  const shortLen = Math.max(0.25, rawArmVec.length());
-  const armDir = rawArmVec.clone().normalize();
+  const sampleArmholeAtAngle = (theta) => {
+    let ang = theta;
+    while (ang > Math.PI) ang -= Math.PI * 2;
+    while (ang < -Math.PI) ang += Math.PI * 2;
 
-  // Filter out any stray underarm-seam boundary edges so only the true distal cuff rim extrudes
-  const projAlongArm = (vIdx) =>
-    (posAttr.getX(vIdx) - armholeLoop.centroid.x) * armDir.x +
-    (posAttr.getY(vIdx) - armholeLoop.centroid.y) * armDir.y +
-    (posAttr.getZ(vIdx) - armholeLoop.centroid.z) * armDir.z;
-
-  let maxDistalProj = -Infinity;
-  for (const edge of distalLoop.edges) {
-    maxDistalProj = Math.max(maxDistalProj, projAlongArm(edge.a), projAlongArm(edge.b));
-  }
-  const rimCutoff = maxDistalProj - Math.max(0.08, shortLen * 0.28);
-  const cleanRimEdges = distalLoop.edges.filter(
-    (edge) => projAlongArm(edge.a) >= rimCutoff && projAlongArm(edge.b) >= rimCutoff
-  );
-  const extrudeEdges = cleanRimEdges.length >= 6 ? cleanRimEdges : distalLoop.edges;
-
-  // Recompute clean distal centroid strictly from filtered cuff rim vertices
-  const rimCentroid = new THREE.Vector3();
-  const seenRimKeys = new Set();
-  let rimVertCount = 0;
-  let vDistalSum = 0;
-  for (const edge of extrudeEdges) {
-    for (const [vIdx, vKey] of [
-      [edge.a, edge.ka],
-      [edge.b, edge.kb],
-    ]) {
-      if (!seenRimKeys.has(vKey)) {
-        seenRimKeys.add(vKey);
-        rimCentroid.x += posAttr.getX(vIdx);
-        rimCentroid.y += posAttr.getY(vIdx);
-        rimCentroid.z += posAttr.getZ(vIdx);
-        if (uvAttr) vDistalSum += uvAttr.getY(vIdx);
-        rimVertCount++;
-      }
+    const n = sortedArmhole.length;
+    if (ang <= sortedArmhole[0].phi || ang >= sortedArmhole[n - 1].phi) {
+      const a = sortedArmhole[n - 1];
+      const b = sortedArmhole[0];
+      const span = b.phi + Math.PI * 2 - a.phi;
+      const d = ang >= a.phi ? ang - a.phi : ang + Math.PI * 2 - a.phi;
+      const t = span > 1e-5 ? d / span : 0;
+      return new THREE.Vector3().lerpVectors(a.v, b.v, t);
     }
-  }
-  if (rimVertCount > 0) rimCentroid.divideScalar(rimVertCount);
-  const vDistalAvg = rimVertCount > 0 ? vDistalSum / rimVertCount : 0.15;
-
-  // Build initial orthonormal cross-section frame (u0, v0) strictly perpendicular to armDir
-  const sideSign = rimCentroid.x >= 0 ? 1 : -1;
-  const refUp0 = Math.abs(armDir.y) < 0.92 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
-  const uAxis0 = new THREE.Vector3().crossVectors(refUp0, armDir).normalize();
-  const vAxis0 = new THREE.Vector3().crossVectors(armDir, uAxis0).normalize();
-
-  // Compute median clean cross-section radius (eliminates uneven underarm drop & inner-hem lips)
-  let rSum = 0;
-  let rCount = 0;
-  for (const edge of extrudeEdges) {
-    const dx = posAttr.getX(edge.a) - rimCentroid.x;
-    const dy = posAttr.getY(edge.a) - rimCentroid.y;
-    const dz = posAttr.getZ(edge.a) - rimCentroid.z;
-    const pu = dx * uAxis0.x + dy * uAxis0.y + dz * uAxis0.z;
-    const pv = dx * vAxis0.x + dy * vAxis0.y + dz * vAxis0.z;
-    rSum += Math.hypot(pu, pv);
-    rCount++;
-  }
-  const avgRimRadius = rCount > 0 ? Math.max(0.06, rSum / rCount) : 0.14;
-
-  // Inspect sleeve UV V-range so forearm continues clean fabric stripes instead of smearing the border
-  let uvMinV = 1;
-  let uvMaxV = 0;
-  if (uvAttr) {
-    for (let i = 0; i < uvAttr.count; i++) {
-      const vv = uvAttr.getY(i);
-      if (vv < uvMinV) uvMinV = vv;
-      if (vv > uvMaxV) uvMaxV = vv;
+    let lo = 0;
+    let hi = n - 1;
+    while (hi - lo > 1) {
+      const mid = (lo + hi) >> 1;
+      if (sortedArmhole[mid].phi <= ang) lo = mid;
+      else hi = mid;
     }
-  }
-  const uvMidV = (uvMinV + uvMaxV) * 0.5;
-  const uvSpanV = Math.max(0.12, uvMaxV - uvMinV);
-  const uvDirSign = vDistalAvg <= uvMidV ? 1 : -1;
-
-  // Anatomical vertical goalkeeper sleeve centerline (cubic Bezier: starts along short-sleeve tangent,
-  // curves smoothly downward close to torso sides & finishes level with jersey bottom hem)
-  const normScale = extensionFactor / 1.18;
-  const extDist = Math.max(0.76, Math.min(1.02, shortLen * 1.56)) * normScale;
-  const vertDrapeDir = new THREE.Vector3(sideSign * 0.105, -0.993, 0.032).normalize();
-
-  const p0 = rimCentroid.clone();
-  const p1 = p0.clone().addScaledVector(armDir, extDist * 0.24);
-  const p3 = p0
-    .clone()
-    .add(new THREE.Vector3(sideSign * extDist * 0.15, -extDist * 0.96, extDist * 0.045));
-  const p2 = p3.clone().addScaledVector(vertDrapeDir, -extDist * 0.34);
-  const spineCurve = new THREE.CubicBezierCurve3(p0, p1, p2, p3);
-
-  // Precompute smooth parallel-transport frames along the sleeve spine (zero twist/pinching)
-  const frameSamples = 40;
-  const spineFrames = [];
-  let prevT = armDir.clone();
-  let prevU = uAxis0.clone();
-  let prevV = vAxis0.clone();
-  for (let i = 0; i <= frameSamples; i++) {
-    const st = i / frameSamples;
-    const pos = spineCurve.getPoint(st);
-    const tang = spineCurve.getTangent(st).normalize();
-    if (i > 0) {
-      const rotAxis = new THREE.Vector3().crossVectors(prevT, tang);
-      const sinA = rotAxis.length();
-      if (sinA > 1e-5) {
-        rotAxis.divideScalar(sinA);
-        const cosA = Math.max(-1, Math.min(1, prevT.dot(tang)));
-        const angle = Math.atan2(sinA, cosA);
-        const q = new THREE.Quaternion().setFromAxisAngle(rotAxis, angle);
-        prevU = prevU.clone().applyQuaternion(q).normalize();
-        prevV = new THREE.Vector3().crossVectors(tang, prevU).normalize();
-      }
-      prevT = tang.clone();
-    }
-    spineFrames.push({ t: st, pos, tang, u: prevU.clone(), v: prevV.clone() });
-  }
-
-  const sampleSpineFrame = (t) => {
-    const clamped = Math.max(0, Math.min(1, t));
-    const exact = clamped * frameSamples;
-    const i0 = Math.min(frameSamples - 1, Math.floor(exact));
-    const i1 = Math.min(frameSamples, i0 + 1);
-    const f = exact - i0;
-    const a = spineFrames[i0];
-    const b = spineFrames[i1];
-    const pos = new THREE.Vector3().lerpVectors(a.pos, b.pos, f);
-    const u = new THREE.Vector3().lerpVectors(a.u, b.u, f).normalize();
-    const v = new THREE.Vector3().lerpVectors(a.v, b.v, f).normalize();
-    const tang = new THREE.Vector3().lerpVectors(a.tang, b.tang, f).normalize();
-    return { pos, u, v, tang };
+    const a = sortedArmhole[lo];
+    const b = sortedArmhole[hi];
+    const span = b.phi - a.phi;
+    const t = span > 1e-5 ? (ang - a.phi) / span : 0;
+    return new THREE.Vector3().lerpVectors(a.v, b.v, t);
   };
 
-  const getSleeveRadiusScale = (t, cuffStep = 0) => {
-    const smoothT = t * t * (3 - 2 * t);
-    // Subtle bicep-hem blend fullness at top + natural cloth gathering right above ribbed wrist cuff
-    const hemBlendBoost = Math.sin(Math.min(1, t / 0.28) * Math.PI) * 0.03;
-    const wristGather =
-      t > 0.72 && t < 0.885
-        ? Math.sin(((t - 0.72) / 0.165) * Math.PI) * 0.028
+  const smoothstep = (e0, e1, x) => {
+    const k = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
+    return k * k * (3 - 2 * k);
+  };
+
+  // Pre-sample N=64 smooth armhole ring anchors (lightly tucked 3mm into torso for a watertight seam)
+  const radSegs = 64;
+  const armholeRing = [];
+  for (let i = 0; i <= radSegs; i++) {
+    const theta = -Math.PI + (i / radSegs) * Math.PI * 2;
+    const pt = sampleArmholeAtAngle(theta);
+    pt.x -= sideSign * 0.004;
+    armholeRing.push({ theta, pt });
+  }
+
+  // Exact anatomical goalkeeper sleeve surface evaluator: ONE continuous seamless mesh from armhole to wrist hem
+  const startY = ay - 0.04;
+  const targetWristY = Math.min(-1.08, (Number.isFinite(torsoHemY) ? torsoHemY : -1.21) + 0.015 * extensionFactor);
+  const cuffStartS = 0.90;
+
+  const evaluateSleevePoint = (s, ringIdx, cuffStep = 0) => {
+    const { theta, pt: armPt } = armholeRing[ringIdx];
+    const cosT = Math.cos(theta); // +1 outer arm, -1 inner arm
+    const sinT = Math.sin(theta); // +1 front, -1 back
+
+    // Sleek vertical goalkeeper arm centerline hugging cleanly beside the torso flank
+    const cx =
+      sideSign * (Math.abs(ax) + 0.185 + 0.072 * Math.pow(s, 0.78) + 0.01 * Math.sin(s * Math.PI));
+    const cy = startY + (targetWristY - startY) * Math.pow(s, 0.94);
+    const cz = az + 0.028 * Math.sin(s * Math.PI * 0.85) + 0.052 * Math.pow(s, 1.3);
+
+    // Full-volume athletic elliptical radii tapering smoothly from bicep -> elbow -> forearm -> ribbed wrist cuff
+    const tTaper = smoothstep(0.14, cuffStartS, s);
+    let rX = 0.178 - 0.054 * tTaper; // 0.178 upper arm -> 0.124 wrist junction
+    let rZ = 0.198 - 0.070 * tTaper; // 0.198 upper arm -> 0.128 wrist junction
+
+    // Realistic gentle cloth pooling right above the ribbed cuff + subtle athletic inner-elbow drape
+    const wristPool =
+      s > 0.76 && s < cuffStartS
+        ? Math.sin(((s - 0.76) / (cuffStartS - 0.76)) * Math.PI) * 0.0085
         : 0;
-    const baseTaper = 1 + hemBlendBoost + wristGather - 0.36 * smoothT;
-    const cuffMultiplier = cuffStep === 1 ? 0.93 : cuffStep === 2 ? 0.91 : cuffStep >= 3 ? 0.88 : 1.0;
-    return baseTaper * cuffMultiplier;
+    const innerDrape =
+      Math.max(0, -cosT) *
+      smoothstep(0.22, 0.45, s) *
+      (1 - smoothstep(0.75, cuffStartS, s)) *
+      Math.sin(s * 24 + theta * 2) *
+      0.004;
+    const cuffScale =
+      cuffStep === 1 ? 0.92 : cuffStep === 2 ? 0.895 : cuffStep >= 3 ? 0.875 : 1.0;
+
+    rX = (rX + wristPool + innerDrape) * cuffScale;
+    rZ = (rZ + wristPool + innerDrape * 0.6) * cuffScale;
+
+    const tx = cx + sideSign * cosT * rX;
+    const ty = cy;
+    const tz = cz + sinT * rZ;
+
+    // C1-smooth transition from exact armhole loop (s=0) over rounded deltoid shoulder cap into vertical sleeve
+    const capBlend = smoothstep(0.0, 0.28, s);
+    const dome =
+      Math.sin(Math.min(1, s / 0.28) * Math.PI) * Math.pow(Math.max(0, cosT), 1.35);
+
+    const px = armPt.x * (1 - capBlend) + tx * capBlend + sideSign * dome * 0.072;
+    const py = armPt.y * (1 - capBlend) + ty * capBlend + dome * 0.088;
+    const pz = armPt.z * (1 - capBlend) + tz * capBlend;
+
+    // Outward radial unit normal approximation for flush piping & elbow pad lift
+    const nx = sideSign * cosT;
+    const ny = dome * 0.25;
+    const nz = sinT;
+    const nLen = Math.hypot(nx, ny, nz) || 1;
+    return { x: px, y: py, z: pz, nx: nx / nLen, ny: ny / nLen, nz: nz / nLen };
   };
 
-  const sleeveRings = 14;
-  const cuffRings = 3;
-  const cuffStartT = 0.885;
+  // Build main continuous sleeve body (30 smooth rings from s=0 -> cuffStartS)
+  const sleeveRingCount = 30;
+  const posArr = [];
+  const uvArr = [];
+  const idxArr = [];
+  const stride = radSegs + 1;
 
-  const posArr = Array.from(posAttr.array);
-  const uvArr = uvAttr ? Array.from(uvAttr.array) : [];
-  const idxArr = Array.from(idxAttr.array);
+  for (let r = 0; r <= sleeveRingCount; r++) {
+    const s = (r / sleeveRingCount) * cuffStartS;
+    const vUv = 1 - s / cuffStartS; // 1 at shoulder -> 0 at cuff seam
+    for (let i = 0; i <= radSegs; i++) {
+      const pt = evaluateSleevePoint(s, i, 0);
+      posArr.push(pt.x, pt.y, pt.z);
+      uvArr.push(i / radSegs, vUv);
+    }
+  }
+
+  for (let r = 0; r < sleeveRingCount; r++) {
+    for (let i = 0; i < radSegs; i++) {
+      const a = r * stride + i;
+      const b = a + 1;
+      const c = (r + 1) * stride + i;
+      const d = c + 1;
+      if (sideSign > 0) {
+        idxArr.push(a, b, c, b, d, c);
+      } else {
+        idxArr.push(a, c, b, b, c, d);
+      }
+    }
+  }
+
+  // Build tailored ribbed wrist cuff (cuffStartS -> 1.00) with crisp step-in collar
+  const cuffRingCount = 4;
   const cuffPositions = [];
   const cuffUvs = [];
   const cuffIndices = [];
-
-  const getRingTransform = (origIdx, t, cuffStep = 0) => {
-    const ox = posAttr.getX(origIdx) - rimCentroid.x;
-    const oy = posAttr.getY(origIdx) - rimCentroid.y;
-    const oz = posAttr.getZ(origIdx) - rimCentroid.z;
-
-    const pu0 = ox * uAxis0.x + oy * uAxis0.y + oz * uAxis0.z;
-    const pv0 = ox * vAxis0.x + oy * vAxis0.y + oz * vAxis0.z;
-    const pa0 = ox * armDir.x + oy * armDir.y + oz * armDir.z;
-    const curR = Math.max(0.0001, Math.hypot(pu0, pv0));
-    const unitU = pu0 / curR;
-    const unitV = pv0 / curR;
-
-    // Smoothly blend rim cross-section from exact mesh rim (t=0) into tailored circular forearm (t>=0.32)
-    const flattenBlend = Math.min(1, t / 0.34);
-    const smoothFlatten = flattenBlend * flattenBlend * (3 - 2 * flattenBlend);
-    const blendedR = curR * (1 - smoothFlatten) + avgRimRadius * smoothFlatten;
-    const axialResidual = pa0 * (1 - smoothFlatten);
-
-    const frame = sampleSpineFrame(t);
-    const taper = getSleeveRadiusScale(t, cuffStep);
-    const rad = blendedR * taper;
-
-    const nx = frame.pos.x + frame.u.x * (unitU * rad) + frame.v.x * (unitV * rad) + frame.tang.x * axialResidual;
-    const ny = frame.pos.y + frame.u.y * (unitU * rad) + frame.v.y * (unitV * rad) + frame.tang.y * axialResidual;
-    const nz = frame.pos.z + frame.u.z * (unitU * rad) + frame.v.z * (unitV * rad) + frame.tang.z * axialResidual;
-
-    const ou = uvAttr ? uvAttr.getX(origIdx) : 0.5;
-    const ov = uvAttr ? uvAttr.getY(origIdx) : 0.5;
-    const wave = Math.sin(t * Math.PI * 0.92) * Math.min(0.46, uvSpanV * 0.52);
-    const nv = Math.max(uvMinV + 0.025, Math.min(uvMaxV - 0.025, ov + uvDirSign * wave));
-    return { x: nx, y: ny, z: nz, u: ou, v: nv };
-  };
-
-  // Clone base vertices per ring cleanly so seam UVs stay intact
-  const addVertex = (x, y, z, u, v, targetPos, targetUv) => {
-    const idx = targetPos.length / 3;
-    targetPos.push(x, y, z);
-    if (targetUv) targetUv.push(u, v);
-    return idx;
-  };
-
-  // Extrude sleeve body rings (0 .. sleeveRings -> t in [0 .. cuffStartT])
-  const sleeveRingCache = new Map();
-  const getOrCreateSleeveVert = (origIdx, ringStep) => {
-    const key = `${origIdx}_${ringStep}`;
-    if (sleeveRingCache.has(key)) return sleeveRingCache.get(key);
-    if (ringStep === 0) {
-      sleeveRingCache.set(key, origIdx);
-      return origIdx;
+  for (let r = 0; r <= cuffRingCount; r++) {
+    const frac = r / cuffRingCount;
+    const s = cuffStartS + frac * (1 - cuffStartS);
+    const cuffStep = r === 0 ? 0 : r === 1 ? 1 : r === 2 ? 2 : 3;
+    for (let i = 0; i <= radSegs; i++) {
+      const pt = evaluateSleevePoint(s, i, cuffStep);
+      cuffPositions.push(pt.x, pt.y, pt.z);
+      cuffUvs.push(i / radSegs, frac);
     }
-    const t = (ringStep / sleeveRings) * cuffStartT;
-    const pt = getRingTransform(origIdx, t, 0);
-    const nIdx = addVertex(pt.x, pt.y, pt.z, pt.u, pt.v, posArr, uvArr.length ? uvArr : null);
-    sleeveRingCache.set(key, nIdx);
-    return nIdx;
-  };
-
-  for (let r = 0; r < sleeveRings; r++) {
-    for (const edge of extrudeEdges) {
-      const a0 = getOrCreateSleeveVert(edge.a, r);
-      const b0 = getOrCreateSleeveVert(edge.b, r);
-      const a1 = getOrCreateSleeveVert(edge.a, r + 1);
-      const b1 = getOrCreateSleeveVert(edge.b, r + 1);
-      idxArr.push(b0, a0, a1);
-      idxArr.push(b0, a1, b1);
+  }
+  for (let r = 0; r < cuffRingCount; r++) {
+    for (let i = 0; i < radSegs; i++) {
+      const a = r * stride + i;
+      const b = a + 1;
+      const c = (r + 1) * stride + i;
+      const d = c + 1;
+      if (sideSign > 0) {
+        cuffIndices.push(a, b, c, b, d, c);
+      } else {
+        cuffIndices.push(a, c, b, b, c, d);
+      }
     }
   }
 
-  // Extrude tailored ribbed wrist cuff seamlessly from cuffStartT -> 1.00
-  const cuffRingCache = new Map();
-  const getOrCreateCuffVert = (origIdx, step) => {
-    const key = `${origIdx}_${step}`;
-    if (cuffRingCache.has(key)) return cuffRingCache.get(key);
-    const t = cuffStartT + (step / cuffRings) * (1 - cuffStartT);
-    const pt = getRingTransform(origIdx, t, step);
-    const idx = addVertex(pt.x, pt.y, pt.z, pt.u, step / cuffRings, cuffPositions, cuffUvs);
-    cuffRingCache.set(key, idx);
-    return idx;
+  // Build 100% flush 360° raised accent piping rings evaluated directly on the lofted sleeve surface
+  const buildLoftedPipingRing = (ringS, tubeRadius, lift = 0.0036) => {
+    const pts = [];
+    const step = 2;
+    for (let i = 0; i < radSegs; i += step) {
+      const pt = evaluateSleevePoint(ringS, i, 0);
+      pts.push(
+        new THREE.Vector3(
+          pt.x + pt.nx * lift,
+          pt.y + pt.ny * lift,
+          pt.z + pt.nz * lift
+        )
+      );
+    }
+    const curve = new THREE.CatmullRomCurve3(pts, true);
+    return new THREE.TubeGeometry(curve, 56, tubeRadius, 8, true);
   };
 
-  for (let r = 0; r < cuffRings; r++) {
-    for (const edge of extrudeEdges) {
-      const a0 = getOrCreateCuffVert(edge.a, r);
-      const b0 = getOrCreateCuffVert(edge.b, r);
-      const a1 = getOrCreateCuffVert(edge.a, r + 1);
-      const b1 = getOrCreateCuffVert(edge.b, r + 1);
-      cuffIndices.push(b0, a0, a1);
-      cuffIndices.push(b0, a1, b1);
-    }
-  }
+  const elbowPipingGeometry = buildLoftedPipingRing(0.435, 0.0056, 0.0038);
+  const cuffPipingGeometry = buildLoftedPipingRing(cuffStartS, 0.0052, 0.0034);
 
-  // Helper: build raised athletic accent piping ring tracing the EXACT sleeve perimeter at ringT (100% flush 360°)
-  const buildFlushPipingRingGeometry = (ringT, tubeRadius, outwardOffset = 0.0045) => {
-    const frame = sampleSpineFrame(ringT);
-    const ringPts = [];
-    const seenKeys = new Set();
-    for (const edge of extrudeEdges) {
-      if (seenKeys.has(edge.ka)) continue;
-      seenKeys.add(edge.ka);
-      const pt = getRingTransform(edge.a, ringT, 0);
-      const dx = pt.x - frame.pos.x;
-      const dy = pt.y - frame.pos.y;
-      const dz = pt.z - frame.pos.z;
-      const pu = dx * frame.u.x + dy * frame.u.y + dz * frame.u.z;
-      const pv = dx * frame.v.x + dy * frame.v.y + dz * frame.v.z;
-      const ang = Math.atan2(pv, pu);
-      const rad = Math.max(0.001, Math.hypot(pu, pv));
-      const nx = (frame.u.x * pu + frame.v.x * pv) / rad;
-      const ny = (frame.u.y * pu + frame.v.y * pv) / rad;
-      const nz = (frame.u.z * pu + frame.v.z * pv) / rad;
-      ringPts.push({
-        ang,
-        pos: new THREE.Vector3(
-          pt.x + nx * outwardOffset,
-          pt.y + ny * outwardOffset,
-          pt.z + nz * outwardOffset
-        ),
-      });
-    }
-    ringPts.sort((a, b) => a.ang - b.ang);
-    // Subsample evenly to ~32 smooth anchor points around the loop to avoid micro-jitter
-    const anchors = [];
-    const targetCount = Math.min(32, ringPts.length);
-    for (let i = 0; i < targetCount; i++) {
-      const idx = Math.floor((i / targetCount) * ringPts.length);
-      anchors.push(ringPts[idx].pos);
-    }
-    const loop = new THREE.CatmullRomCurve3(anchors, true);
-    return new THREE.TubeGeometry(loop, 48, tubeRadius, 8, true);
-  };
-
-  const elbowPipingGeometry = buildFlushPipingRingGeometry(0.096, 0.0064, 0.0065);
-  const cuffPipingGeometry = buildFlushPipingRingGeometry(cuffStartT, 0.0058, 0.0052);
-
-  // Build 3D sculpted diamond-quilted goalkeeper elbow protection pad (outer-posterior elbow zone)
+  // Build sleek high-res 3D diamond-quilted goalkeeper elbow protection pad (outer-posterior elbow)
   const buildElbowPadGeometry = () => {
-    const tStart = 0.125;
-    const tEnd = 0.615;
-    const uSegs = 28;
-    const vSegs = 32;
-    const arcHalfAngle = 1.08; // ~124° wrap around outer-back of elbow
+    const sStart = 0.46;
+    const sEnd = 0.725;
+    const uSegs = 44;
+    const vSegs = 52;
+    // Centered on outer-posterior elbow (theta = -0.32 * PI: outer-back face, zero bulky lump on front silhouette)
+    const centerTheta = -0.32 * Math.PI;
+    const arcHalfAngle = 0.84;
 
-    // Align angular center directly toward outer-posterior elbow vector (sideSign * 0.84, 0, -0.54)
-    const targetOutWorld = new THREE.Vector3(sideSign * 0.84, 0, -0.54).normalize();
-    const midFrame = sampleSpineFrame((tStart + tEnd) * 0.5);
-    const centerAng = Math.atan2(targetOutWorld.dot(midFrame.v), targetOutWorld.dot(midFrame.u));
-
-    const smoothstep = (e0, e1, x) => {
-      const k = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
-      return k * k * (3 - 2 * k);
+    const sampleAtTheta = (s, thetaVal) => {
+      let norm = (thetaVal + Math.PI) / (Math.PI * 2);
+      norm = ((norm % 1) + 1) % 1;
+      const exact = norm * radSegs;
+      const i0 = Math.floor(exact) % radSegs;
+      const i1 = (i0 + 1) % radSegs;
+      const f = exact - Math.floor(exact);
+      const p0 = evaluateSleevePoint(s, i0, 0);
+      const p1 = evaluateSleevePoint(s, i1, 0);
+      return {
+        x: p0.x + (p1.x - p0.x) * f,
+        y: p0.y + (p1.y - p0.y) * f,
+        z: p0.z + (p1.z - p0.z) * f,
+        nx: p0.nx + (p1.nx - p0.nx) * f,
+        ny: p0.ny + (p1.ny - p0.ny) * f,
+        nz: p0.nz + (p1.nz - p0.nz) * f,
+      };
     };
 
     const padPos = [];
@@ -780,54 +695,50 @@ function extendShortSleeveGeometryToLong(srcGeo, extensionFactor = 1.18) {
     const padIdx = [];
 
     for (let iv = 0; iv <= vSegs; iv++) {
-      const vFrac = iv / vSegs; // 0 (top/elbow) -> 1 (mid forearm)
-      const sv = vFrac * 2 - 1; // -1..+1
-      const t = tStart + vFrac * (tEnd - tStart);
-      const frame = sampleSpineFrame(t);
-      const baseSleeveR = avgRimRadius * getSleeveRadiusScale(t, 0);
+      const vFrac = iv / vSegs;
+      const sv = vFrac * 2 - 1;
+      const s = sStart + vFrac * (sEnd - sStart);
 
       for (let iu = 0; iu <= uSegs; iu++) {
         const uFrac = iu / uSegs;
-        const su = uFrac * 2 - 1; // -1..+1
-        const ang = centerAng + su * arcHalfAngle;
-        const cosA = Math.cos(ang);
-        const sinA = Math.sin(ang);
+        const su = uFrac * 2 - 1;
+        const thetaVal = centerTheta + su * arcHalfAngle;
+        const base = sampleAtTheta(s, thetaVal);
 
-        // Rounded stadium silhouette (wider at elbow cap, tapering gracefully toward forearm)
-        const halfW = 0.94 - Math.max(0, sv) * 0.14;
-        const qx = Math.max(0, Math.abs(su) / halfW - 0.55);
-        const qy = Math.max(0, Math.abs(sv) - 0.52);
-        const distFromBorder = 0.45 - Math.hypot(qx, qy);
-        const padMask = smoothstep(0.0, 0.14, distFromBorder);
+        // Rounded stadium silhouette matching the 512x512 procedural quilted PBR map 1:1
+        const halfW = 0.92 - Math.max(0, sv) * 0.14;
+        const qx = Math.max(0, Math.abs(su) / halfW - 0.52);
+        const qy = Math.max(0, Math.abs(sv) - 0.50);
+        const distBorder = 0.45 - Math.hypot(qx, qy);
+        const padMask = smoothstep(0.0, 0.14, distBorder);
 
-        // Sculpted Meshy goalkeeper diamond-quilted articulated flex channels
-        const borderStitchGroove = Math.exp(-Math.pow((distFromBorder - 0.085) / 0.032, 2));
-        const diamondMetric = Math.abs(su) / 0.38 + Math.abs(sv) / 0.34;
-        const diamondGroove = Math.exp(-Math.pow((diamondMetric - 1.0) / 0.095, 2));
-        const outerDiamondGroove = Math.exp(-Math.pow((diamondMetric - 1.85) / 0.11, 2));
-        const diag1Groove = Math.exp(-Math.pow((su * 0.82 - sv * 0.72) / 0.068, 2));
-        const diag2Groove = Math.exp(-Math.pow((su * 0.82 + sv * 0.72) / 0.068, 2));
-        const midFlexGroove = Math.exp(-Math.pow(sv / 0.062, 2)) * smoothstep(0.28, 0.55, Math.abs(su));
-        const grooveDepth = Math.min(
+        const borderStitch = Math.exp(-Math.pow((distBorder - 0.075) / 0.028, 2));
+        const dMetric = Math.abs(su) / 0.36 + Math.abs(sv) / 0.33;
+        const innerDiamond = Math.exp(-Math.pow((dMetric - 1.0) / 0.085, 2));
+        const outerDiamond = Math.exp(-Math.pow((dMetric - 1.78) / 0.095, 2));
+        const diagA = Math.exp(-Math.pow((su * 0.84 - sv * 0.72) / 0.062, 2));
+        const diagB = Math.exp(-Math.pow((su * 0.84 + sv * 0.72) / 0.062, 2));
+        const horizSplit = Math.exp(-Math.pow(sv / 0.056, 2)) * smoothstep(0.26, 0.50, Math.abs(su));
+        const groove = Math.min(
           1,
-          borderStitchGroove * 0.72 +
-            diamondGroove * 0.95 +
-            outerDiamondGroove * 0.65 +
-            (diag1Groove + diag2Groove) * 0.68 * smoothstep(0.24, 0.45, diamondMetric) +
-            midFlexGroove * 0.55
+          borderStitch * 0.78 +
+            innerDiamond * 0.95 +
+            outerDiamond * 0.70 +
+            (diagA + diagB) * 0.72 * smoothstep(0.25, 0.42, dMetric) +
+            horizSplit * 0.60
         );
 
-        // Soft domed neoprene thickness + quilted pillows - articulated flex grooves
-        const radialLift =
+        // Sleek form-fitting neoprene relief (+0.0095 max cushion lift, crisp carved flex channels)
+        const lift =
           padMask > 0.001
-            ? 0.003 + padMask * (0.0175 - grooveDepth * 0.0092)
-            : -0.0015;
-        const finalR = baseSleeveR + radialLift;
-
-        const px = frame.pos.x + (frame.u.x * cosA + frame.v.x * sinA) * finalR;
-        const py = frame.pos.y + (frame.u.y * cosA + frame.v.y * sinA) * finalR;
-        const pz = frame.pos.z + (frame.u.z * cosA + frame.v.z * sinA) * finalR;
-        padPos.push(px, py, pz);
+            ? 0.0015 + padMask * (0.0095 - groove * 0.0052)
+            : -0.0022;
+        const nLen = Math.hypot(base.nx, base.ny, base.nz) || 1;
+        padPos.push(
+          base.x + (base.nx / nLen) * lift,
+          base.y + (base.ny / nLen) * lift,
+          base.z + (base.nz / nLen) * lift
+        );
         padUv.push(uFrac, vFrac);
       }
     }
@@ -839,7 +750,11 @@ function extendShortSleeveGeometryToLong(srcGeo, extensionFactor = 1.18) {
         const b = a + 1;
         const c = a + rowStride;
         const d = c + 1;
-        padIdx.push(a, c, b, b, c, d);
+        if (sideSign > 0) {
+          padIdx.push(a, b, c, b, d, c);
+        } else {
+          padIdx.push(a, c, b, b, c, d);
+        }
       }
     }
 
@@ -855,9 +770,7 @@ function extendShortSleeveGeometryToLong(srcGeo, extensionFactor = 1.18) {
 
   const extendedArmGeo = new THREE.BufferGeometry();
   extendedArmGeo.setAttribute('position', new THREE.Float32BufferAttribute(posArr, 3));
-  if (uvArr.length) {
-    extendedArmGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uvArr, 2));
-  }
+  extendedArmGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uvArr, 2));
   extendedArmGeo.setIndex(idxArr);
   extendedArmGeo.computeVertexNormals();
 
@@ -899,24 +812,105 @@ function attachProceduralCollarGeometry(group, collarMat, accentMat, collarStyle
   const topY = box.max.y - size.y * 0.16;
 
   if (collarStyle === 'round') {
-    const crewCurvePoints = [];
-    const segs = 36;
+    // Mantener el cuello base visible para sellar 100% la unión con Front/Back sin rendijas,
+    // y esculpir encima la banda atlética redonda continua + cierre limpio del vértice V frontal
+    collarPart.visible = true;
+
+    const segs = 48;
+    const bandPos = [];
+    const bandUv = [];
+    const bandIdx = [];
+    const bandHeight = 0.088;
+
     for (let i = 0; i <= segs; i++) {
-      const a = (i / segs) * Math.PI * 2;
-      const x = center.x + Math.cos(a) * neckRadiusX;
-      const z = center.z + Math.sin(a) * neckRadiusZ;
-      const frontFactor = Math.max(0, Math.sin(a));
-      const y = topY - frontFactor * size.y * 0.44 + (frontFactor === 0 ? 0.008 : 0);
-      crewCurvePoints.push(new THREE.Vector3(x, y, z));
+      const t = i / segs;
+      const a = t * Math.PI * 2;
+      const cosA = Math.cos(a);
+      const sinA = Math.sin(a);
+      const frontAmt = Math.max(0, sinA);
+      const backAmt = Math.max(0, -sinA);
+
+      // Banda redonda atlética continua pegada al cuello (sin huecos laterales ni doble borde)
+      const rxTop = neckRadiusX * 0.97;
+      const rzTop = neckRadiusZ * 0.96;
+      const rxBot = neckRadiusX * 1.13;
+      const rzBot = neckRadiusZ * (1.13 + frontAmt * 0.07);
+
+      const yTop = topY + 0.022 + backAmt * 0.018 - frontAmt * (size.y * 0.36);
+      const yBot = yTop - bandHeight - frontAmt * 0.028;
+
+      const xTop = center.x + cosA * rxTop;
+      const zTop = center.z + sinA * rzTop;
+      const xBot = center.x + cosA * rxBot;
+      const zBot = center.z + sinA * rzBot;
+
+      bandPos.push(xTop, yTop, zTop, xBot, yBot, zBot);
+      bandUv.push(t, 0.15, t, 0.88);
     }
-    const crewCurve = new THREE.CatmullRomCurve3(crewCurvePoints, true);
-    const crewGeo = new THREE.TubeGeometry(crewCurve, 48, 0.015, 10, true);
+
+    for (let i = 0; i < segs; i++) {
+      const a = i * 2;
+      const b = a + 2;
+      bandIdx.push(a, b, a + 1, a + 1, b, b + 1);
+    }
+
+    const crewGeo = new THREE.BufferGeometry();
+    crewGeo.setAttribute('position', new THREE.Float32BufferAttribute(bandPos, 3));
+    crewGeo.setAttribute('uv', new THREE.Float32BufferAttribute(bandUv, 2));
+    crewGeo.setIndex(bandIdx);
+    crewGeo.computeVertexNormals();
+
     const crewMesh = new THREE.Mesh(crewGeo, collarMat);
     crewMesh.name = 'CollarCrewBand';
     crewMesh.castShadow = true;
     crewMesh.receiveShadow = true;
     crewMesh.userData = { partName: 'Collar', panel: 'collar', isDroppable: false };
     group.add(crewMesh);
+
+    // Inserto acanalado frontal que cierra el escote V sin cortes ni superposiciones en contrastes altos
+    const gCols = 12;
+    const gRows = 8;
+    const gPos = [];
+    const gUv = [];
+    const gIdx = [];
+    const vBottomY = box.min.y - 0.01;
+    for (let r = 0; r <= gRows; r++) {
+      const rf = r / gRows;
+      const halfSpan = (1 - rf * 0.85) * (neckRadiusX * 0.68);
+      for (let c = 0; c <= gCols; c++) {
+        const cf = c / gCols;
+        const uNorm = cf * 2 - 1;
+        const x = center.x + uNorm * halfSpan;
+        const arcRatio = Math.sqrt(Math.max(0, 1 - uNorm * uNorm));
+        const topEdgeY = topY - 0.068 - arcRatio * (size.y * 0.34);
+        const y = topEdgeY * (1 - rf) + vBottomY * rf;
+        const z = center.z + neckRadiusZ * (1.03 + arcRatio * 0.11) + rf * 0.025;
+        gPos.push(x, y, z);
+        gUv.push(0.5 + uNorm * 0.25, 0.25 + rf * 0.55);
+      }
+    }
+    const gStride = gCols + 1;
+    for (let r = 0; r < gRows; r++) {
+      for (let c = 0; c < gCols; c++) {
+        const a = r * gStride + c;
+        const b = a + 1;
+        const d = a + gStride;
+        const e = d + 1;
+        gIdx.push(a, d, b, b, d, e);
+      }
+    }
+    const gussetGeo = new THREE.BufferGeometry();
+    gussetGeo.setAttribute('position', new THREE.Float32BufferAttribute(gPos, 3));
+    gussetGeo.setAttribute('uv', new THREE.Float32BufferAttribute(gUv, 2));
+    gussetGeo.setIndex(gIdx);
+    gussetGeo.computeVertexNormals();
+
+    const gussetMesh = new THREE.Mesh(gussetGeo, collarMat);
+    gussetMesh.name = 'CollarCrewGusset';
+    gussetMesh.castShadow = false;
+    gussetMesh.receiveShadow = true;
+    gussetMesh.userData = { partName: 'Collar', panel: 'collar', isDroppable: false };
+    group.add(gussetMesh);
     return;
   }
 
@@ -1033,6 +1027,18 @@ export function instantiateMirlGarmentGroup(
     partMaterialsMap.Collar ||
     partMaterialsMap.CollarOutside;
 
+  // Medir la altura real del ruedo inferior (`Front` / `Back`) para nivelar exactamente los puños de manga larga
+  let torsoHemY = -1.21;
+  if (useLongSleeves) {
+    const frontPart = template.parts.find((p) => p.name === 'Front');
+    if (frontPart?.geometry) {
+      frontPart.geometry.computeBoundingBox();
+      if (frontPart.geometry.boundingBox) {
+        torsoHemY = frontPart.geometry.boundingBox.min.y;
+      }
+    }
+  }
+
   for (const part of template.parts) {
     let mat = partMaterialsMap[part.name];
     const panel = mapMeshPartNameToPanel(part.name);
@@ -1057,7 +1063,7 @@ export function instantiateMirlGarmentGroup(
     let elbowPipingGeo = null;
     let cuffPipingGeo = null;
     if (useLongSleeves && (part.name === 'LeftArm' || part.name === 'RightArm')) {
-      const res = extendShortSleeveGeometryToLong(part.geometry, 1.0);
+      const res = extendShortSleeveGeometryToLong(part.geometry, 1.0, torsoHemY);
       finalGeometry = res.armGeometry;
       cuffGeo = res.cuffGeometry;
       elbowPadGeo = res.elbowPadGeometry || null;
